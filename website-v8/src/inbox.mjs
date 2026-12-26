@@ -1,6 +1,10 @@
 import {ownerMail} from './enquiries.mjs';
 import {whatsappSender} from './whatsapp.mjs';
 import {guideText} from './enquiries.mjs';
+// Optional comma-separated addresses with inbox access only. They never receive a Studio role.
+export function inboxStaff(env, email) {
+  return !!email && String(env?.INBOX_STAFF || '').toLowerCase().split(',').some(entry => entry.trim() === email);
+}
 // Private Worker route only. Sites supplies both identity headers at the trusted edge.
 export async function inbox(request, env) {
   function respond(status, body, extra = {}) {
@@ -22,7 +26,10 @@ export async function inbox(request, env) {
   const email = headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
   const userId = headers.get('oai-authenticated-user-id')?.trim();
   const denied = () => respond(403, 'Access denied.');
-  if (!userId || userId.includes(',') || !/^[^\s,@]+@[^\s,@]+$/.test(owner) || email !== owner) return denied();
+  const validEmail = /^[^\s,@]+@[^\s,@]+$/;
+  if (!userId || userId.includes(',') || !validEmail.test(owner) || !validEmail.test(email || '')) return denied();
+  const isOwner = email === owner;
+  if (!isOwner && !inboxStaff(env, email)) return denied();
 
   const url = new URL(request.url);
   const labels = {pending:'Pending', financial:'Financial', career:'Career', whatsapp:'WhatsApp', guides:'Checklists', sent:'Sent checklists', replied:'Replied', tests:'Test leads'};
@@ -42,6 +49,7 @@ export async function inbox(request, env) {
   if (request.method === 'POST') {
     const site = headers.get('Sec-Fetch-Site');
     if (headers.get('Origin') !== url.origin || (site && site !== 'same-origin')) return denied();
+    if (url.pathname === '/inbox/test' && !isOwner) return denied();
     if (!/^application\/x-www-form-urlencoded(?:;\s*charset=utf-8)?$/i.test(headers.get('Content-Type') || '') ||
         headers.has('Content-Encoding')) return respond(415, 'Use the inbox form.');
     if (!request.body || filter === 'replied' || filter === 'tests'||filter==='sent') return invalid();
@@ -171,7 +179,7 @@ export async function inbox(request, env) {
     </head><body class="private"><main class="wrap pad">
     <p class="eyebrow">Balla DK · Private</p><h1>Contact requests</h1>
     <p>${guideList?'These visitors asked for a single checklist only. Check for withdrawals first. Never use this list for a sales follow-up.':testing?'These two fictional requests tested your lead capture. They are excluded from your working lists.':'Each person agreed to one reply on their chosen channel. Check for withdrawals first. After replying, select “Mark replied”. WhatsApp scores are self-reported.'} All times are Malaysian time.</p>
-    <div class="service-state"><span>Callbacks · ${mailReady?'Email alerts':waReady?'WhatsApp alerts':'Inbox only'}</span><span>Checklists · ${emailReady?'Configured':'Manual'}</span><span>Owner emails · ${mailReady?'Configured':'Off'}</span><a class="under" href="/studio/">Content studio</a><a class="under" href="/studio/#leads">Lead dashboard</a></div>
+    <div class="service-state"><span>Callbacks · ${mailReady?'Email alerts':waReady?'WhatsApp alerts':'Inbox only'}</span><span>Checklists · ${emailReady?'Configured':'Manual'}</span><span>Owner emails · ${mailReady?'Configured':'Off'}</span>${isOwner?'<a class="under" href="/studio/">Content studio</a><a class="under" href="/studio/#leads">Lead dashboard</a>':''}</div>
     <nav aria-label="Inbox filters">${tabs}</nav>
     ${cards || '<p>No requests here.</p>'}
     <div class="actions">
@@ -179,8 +187,8 @@ export async function inbox(request, env) {
     ${rows.length > limit ? `<a class="btn secondary" href="${link(filter,Number(page)+1)}">Older requests</a>` : ''}
     </div>
     ${testStatus}
-    <details class="ledger"><summary>Test my notifications</summary>
+    ${isOwner?`<details class="ledger"><summary>Test my notifications</summary>
     <p>${mailReady?'Test your owner email alerts for WhatsApp requests. Only the selected path and inbox link are sent.':'Direct WhatsApp chats go straight to your phone when the visitor presses Send. Only submitted callback requests appear here.'} Tests never appear as leads.</p>
     ${waReady?['financial','career'].map(key=>'<form method="post" action="/inbox/test"><button class="btn primary" name="test" value="'+key+'">Send test · '+labels[key]+'</button></form>').join(''):'<p class="missing">Connect your email sender and owner address to enable both tests.</p>'}
-    <p>Provider acceptance does not confirm delivery. Check for both messages before launch.</p></details></main></body></html>`);
+    <p>Provider acceptance does not confirm delivery. Check for both messages before launch.</p></details>`:''}</main></body></html>`);
 }

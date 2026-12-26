@@ -237,3 +237,27 @@ test('Owner tests use private email settings and create no requests',async t=>{
  }
  assert.equal(env.db.prepare('SELECT count(*) AS n FROM rise_whatsapp').get().n,0);
 });
+
+test('Inbox staff can read and mark replied, but owner actions and Studio links stay private',async t=>{
+  const env={...fixture(t),INBOX_STAFF:' Staff@example.invalid, second@example.invalid ',RESEND_API_KEY:'x',EMAIL_FROM:'x'};
+  const as={[email]:'staff@example.invalid'};
+  const page=await visit(env,'',{headers:as});
+  privateResponse(page,200);
+  const html=await page.text();
+  assert.match(html,/first@example.org/);
+  assert.doesNotMatch(html,/\/studio\/|\/inbox\/test|Test my notifications/);
+  privateResponse(await post(env,'id=1',{...as,Origin:'https://other.invalid'}),403);
+  privateResponse(await post(env,'id=1',as),303);
+  privateResponse(await visit(env,'',{headers:{[email]:'second@example.invalid'}}),200);
+  const dryRun=await inbox(new Request(origin+'/inbox/test',{method:'POST',body:'test=career',headers:{
+    [id]:'test-user',...as,Origin:origin,'Content-Type':'application/x-www-form-urlencoded'}}),env);
+  privateResponse(dryRun,403);
+  const own=await visit(env);
+  privateResponse(own,200);
+  assert.match(await own.text(),/href="\/studio\/"[^]*Test my notifications/);
+  for(const who of ['other@example.invalid','staff@example.invalid,second@example.invalid','staff','']) {
+    privateResponse(await visit(env,'',{headers:{[email]:who}}),403);
+  }
+  for(const list of [undefined,'',' , ','staff']) privateResponse(await visit({...env,INBOX_STAFF:list},'',{headers:as}),403);
+  privateResponse(await visit({...env,INBOX_OWNER:''},'',{headers:as}),403);
+});
