@@ -389,3 +389,10 @@ progress::-webkit-progress-value,meter::-webkit-meter-optimum-value{background:v
  .reason{break-inside:avoid}
  .results:before{display:block;content:"Balla DK   /   R.I.S.E.™";font-weight:720;margin-bottom:1.5rem}
 }
+
+/* A separate, deliberately optional choice for sharing a private result. */
+.contact-form label.report-consent{border-left:3px solid #b78742;background:#f7f5ee;padding:.95rem 1rem;color:#233552;cursor:pointer}
+.contact-form label.report-consent strong{display:block;font-weight:680;margin-bottom:.32rem;color:#0b1933}
+.contact-form label.report-consent input{margin:2px 0 0}
+.contact-form label.report-consent small:not(:empty){display:block;font-weight:570;font-size:.88rem;line-height:1.45;margin-top:.55rem;color:#174473}
+.contact-form label.report-consent:has(input:disabled){cursor:default;border-color:#c5cdd7}

@@ -6,6 +6,33 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  const goal={
+   financial:[['security','Protect my family'],['income','Manage income and spending'],['investing','Save or invest for the future'],['property','Plan around property'],['business','Manage business finances'],['legacy','Plan for retirement or legacy']],
+   career:[['insurance','Become a life insurance agent'],['unit_trust','Become a unit trust consultant'],['career_change','Change careers'],['business','Build a business'],['leadership','Develop as a leader'],['income','Grow my earning skills']]
+  };
+  const moduleTitles={financial_investing:'Investment access',financial_business:'Business planning',career_industry:'Agency readiness',career_switch:'Career change',career_business:'Business development'};
+  const profileQuestions=profile=>{
+   const list=[['goal','What would you like to work on first?',[...goal[profile.track],['other','I’m still figuring that out']]],['role','Which best describes your work today?',[
+   ['employee','I’m employed'],['insurance_agent','I work in insurance'],['property_agent','I work in property sales'],['business_owner','I run a business'],['other','Another situation or prefer not to say']]]];
+   if(profile.track==='financial')list.push(['dependants','Does anyone depend on your income?',[['yes','Yes'],['no','No'],['unsure','I’m not sure or prefer not to say']]]);
+   else{
+   if(profile.goal!=='career_change')list.push(['switchIntent','Are you considering leaving your current work?',[['yes','Yes, I’m planning a change'],['maybe','I’m exploring my options'],['no','No, or this doesn’t apply']]]);
+   if(profile.goal==='unit_trust')list.push(['ageBand','Which age group are you in?',[['18_20','18 to 20'],['21_plus','21 or older'],['unknown','Another age or prefer not to say']]]);
+   }
+   return list.map(([id,text,choices])=>({id,text,options:choices.map(([key,label])=>({key,label})),profile:true}));
+  };
+  function responseOptions(q){
+   const opts=q.options.slice();
+   if(!q.profile&&!opts.some(o=>o.score===null&&o.key!=='na'))opts.push({key:'__skip__',label:'I’m not sure'});
+   return opts;
+  }
+  function reflection(profile,r){
+   const finance=profile.track==='financial';
+   const financePrompts={R:'If one salary stopped, which household bill would need attention first?',I:'What’s left in a month without bonus or overtime?',S:'When will you need the money, and what might get in the way?',E:'Who knows where to find your family’s important records?'};
+   const careerPrompts={R:'How would you manage the bills before your first commission?',I:'What would you need to confirm before accepting the role?',S:'Which conversation will you follow up on this week?',E:'Which skill could you help a new agent practise?'};
+   return (!r.complete&&!r.alerts.length)?'Which answer would be easiest to check today?':r.allStrong?'What is worth repeating over the next three months?':(finance?financePrompts:careerPrompts)[r.priority];
+  }
+
   const PILLARS = { R: 'Restore', I: 'Income', S: 'Sustain', E: 'Empire' };
   const WEIGHTS = {
     financial: { R: 0.30, I: 0.25, S: 0.25, E: 0.20 },
@@ -784,5 +811,5 @@
     return answers;
   }
 
-  return { PILLARS, QUESTIONS, MODULES, WEIGHTS, modulesFor, questionsFor, assess, alertsFor, templateAnswers, tier, plans };
+  return { goal, moduleTitles, profileQuestions, responseOptions, reflection, PILLARS, QUESTIONS, MODULES, WEIGHTS, modulesFor, questionsFor, assess, alertsFor, templateAnswers, tier, plans };
 });

@@ -20,6 +20,46 @@
  const status=$('#status'),panel=$('#panel');
  let state,doc,dirty=false,busy=false,tab='overview',editing=-1,group='',clips=false;
  let extDirty=false,cleanup=null,currentParam='',epoch=0;
+ let session,closed=false,lastAction=Date.now();
+ const signout=typeof BroadcastChannel==='function'?new BroadcastChannel('balladk-studio-logout'):null;
+ const roleTitle=()=>({owner:'Owner',inbox:'Leads only',publisher:'Publisher',editor:'Marketing editor'})[session.role]+(session.canLeads&&['editor','publisher'].includes(session.role)?' + leads':'');
+ const grants=()=>({canLeads:session.canLeads,inboxOnly:session.role==='inbox',email:session.email,roleTitle:roleTitle()});
+ function lock(explicit=false){
+   if(closed)return;
+   closed=true;
+   if(explicit)signout?.postMessage('logout');
+   dirty=extDirty=false;
+   document.title='Signed out · Balla DK';
+   document.body.replaceChildren(document.createTextNode('Workspace locked. Signing out…'));
+   location.replace(explicit?'/cdn-cgi/access/logout':'/login/');
+ }
+ if(signout)signout.onmessage=e=>{if(e.data==='logout')lock()};
+ const idle=()=>Date.now()-lastAction>=15*60*1000;
+ function active(){
+   if(idle())return lock(true);
+   lastAction=Date.now();
+ }
+ for(const name of ['pointerdown','keydown','input','wheel','touchstart'])document.addEventListener(name,active,{passive:true,capture:true});
+ document.addEventListener('click',event=>{
+   if(!event.target.closest('[data-logout]'))return;
+   event.preventDefault();
+   if(dirty||extDirty)return confirmAction('Sign out?','Unsaved changes will be lost.','Sign out',()=>lock(true));
+   lock(true);
+ });
+ async function checkSession(){
+   if(closed||!session)return false;
+   if(idle()){lock(true);return false}
+   try{
+     const next=await request('session',{signal:AbortSignal.timeout(12000)});
+     if(next.email===session.email&&next.role===session.role&&next.canLeads===session.canLeads)return true;
+   }catch{}
+   lock();return false;
+ }
+ window.addEventListener('pagehide',()=>{document.body.hidden=true});
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession()});
+ setInterval(checkSession,60000);
+ setInterval(()=>{if(idle())lock(true)},5000);
  const owner=()=>state.role==='owner';
  const publishes=()=>owner()||state.role==='publisher';
  let saved;
@@ -49,6 +89,7 @@
  const fmt=s=>new Date(s.replace(' ','T')+'Z').toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})+' MYT';
  async function request(url,options={}){
    const res=await fetch('/api/studio/'+url,{...options,cache:'no-store',redirect:'error'});
+   if(session&&[401,403].includes(res.status)&&url!=='session')void checkSession();
    const data=await res.json();
    if(!res.ok)throw Error(data.error||'Unable to save. Please try again.');
    return data;
@@ -83,7 +124,7 @@
  }
  function heading(){
    const onSite=tab==='videos'||tab==='pages';
-   const ctx={panel,request,html,icon,report,owner:owner(),publishes:publishes(),tab,go,param:currentParam,confirmAction,assets:state.assets,upload,
+   const ctx={...grants(),panel,request,html,icon,report,owner:owner(),publishes:publishes(),tab,go,param:currentParam,confirmAction,assets:state.assets,upload,
      changed:state.changed,setDirty:value=>{extDirty=!!value}};
    ctx.pickImage=()=>window.Workbench.pickImage(ctx);
    window.Workbench.shell(ctx);
@@ -93,7 +134,7 @@
    return ctx;
  }
  function go(next,param='',historyMode='push'){
-   if(!window.Workbench.valid(next,owner()))next='overview';
+   if(!window.Workbench.valid(next,{...grants(),owner:owner()})){next=session.role==='inbox'?'leads':'overview';param='';}
    const old='#'+tab+(currentParam?'/'+encodeURIComponent(currentParam):'');
    if(dirty||extDirty){
      if(historyMode==='pop')history.replaceState(null,'',old);
@@ -183,7 +224,7 @@
    const ctx=heading(),runId=++epoch;
    if(!['videos','pages'].includes(tab)){
      panel.innerHTML='<div class="loading">Opening '+html(window.Workbench.names[tab])+'…</div>';
-     const module=({analytics:window.Insights,leads:window.Insights,blog:window.Publisher,events:window.EventDesk})[tab]||window.Workbench;
+     const module=({team:window.Team,analytics:window.Insights,leads:window.Insights,blog:window.Publisher,events:window.EventDesk})[tab]||window.Workbench;
      const area=document.createElement('div');area.className='module';panel.replaceChildren(area);
      ctx.panel=area;
      ctx.setDirty=value=>{if(runId===epoch)extDirty=!!value;};
@@ -296,5 +337,20 @@
  window.addEventListener('beforeunload',event=>{if(dirty||extDirty){event.preventDefault();event.returnValue='';}});
  status.tabIndex=-1;
  window.addEventListener('hashchange',()=>{if(state)fromHash()});
- run(async()=>{take(await request('content'));fromHash()});
+ run(async()=>{
+   try{session=await request('session')}
+   catch{$('#identity').textContent='Unable to verify this account. Sign out and try again with your authorised work email.';return}
+   $('#identity').innerHTML='Signed in as <strong>'+html(session.email)+'</strong><small>'+html(roleTitle())+'</small>';
+   const enter=$('#enter');
+   enter.disabled=false;
+   enter.onclick=()=>run(async()=>{
+     enter.disabled=true;
+     try{
+       if(!await checkSession())return;
+       const data=session.role==='inbox'?{role:'inbox',fields:[],assets:[],draft:{},clips:[]}:await request('content');
+       if(data.role!==session.role)return lock();
+       take(data);$('#signin').hidden=true;fromHash();
+     }finally{enter.disabled=false}
+   });
+ });
 })();

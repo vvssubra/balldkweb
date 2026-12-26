@@ -26,9 +26,14 @@ export async function verifiedUser(token,env,keyProvider=remoteKeys){
  return {id:payload.sub,email:payload.email.toLowerCase()};
 }
 
+// The public business mailbox is a delivery address, never an authentication grant.
+export function deliverySettings(env){
+ if(env.BALLA_PRODUCTION!=='yes')return env;
+ return {EMAIL_FROM:'info@balladk.com',EMAIL_OWNER:'info@balladk.com',EMAIL_SITE_URL:'https://balladk.com',...env};
+}
 export function adapter(application,verify=verifiedUser){
  return {
-   scheduled(event,env,ctx){return application.scheduled(event,env,ctx)},
+   scheduled(event,env,ctx){return application.scheduled(event,deliverySettings(env),ctx)},
    async fetch(request,env,ctx){
    const url=new URL(request.url),headers=new Headers(request.headers);
    const draft=url.searchParams.get('studio')==='draft';
@@ -51,7 +56,7 @@ export function adapter(application,verify=verifiedUser){
      headers.set('oai-authenticated-user-id',identity.id);
      headers.set('oai-authenticated-user-email',identity.email);
    }
-   return application.fetch(new Request(request,{headers}),env,ctx);
+   return application.fetch(new Request(request,{headers}),deliverySettings(env),ctx);
  }};
 }
 export default adapter(app);

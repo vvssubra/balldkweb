@@ -137,6 +137,18 @@ const tools = [
   },
 ];
 
+const gapChecks = [
+  "We’ve checked the bills and income that would continue.",
+  "I’ve checked loan balances and any separate loan protection.",
+  "I know which savings my family could access.",
+  "I’ve checked the death benefit and end date for each policy or takaful certificate."
+];
+// Send the same labels, units and bounds to the report builder used by the Worker.
+export const resultTools = tools.map(({id,short,title,fields})=>({
+  id,short,title,fields:fields.map(({name,key,min,max,unit})=>({name,key,min,max,unit})),
+  checks:id==='insurance-gap'?gapChecks:[]
+}));
+
 function field({key, name, value, hint, unit, min, max}) {
   const period = unit === 'years';
   const rate = unit === '%';
@@ -164,7 +176,7 @@ const directory = skip => `<div class="calc-directory">${tools.filter(t=>t.id!==
 </div>`;
 const hub = () => `<section class="calc-hub wrap">
   ${tag('Free financial calculators')}<h1>What would you like<br>to <em>work out?</em></h1>
-  <p class="lead">Try an example or use your own figures in ringgit. Your numbers stay in this tab. No sign-up needed.</p>
+  <p class="lead">Try an example or use your own figures in ringgit. Your numbers stay private unless you choose to share them with Balla DK. No sign-up needed.</p>
   ${directory()}
   ${offers.filter(o=>o.available&&o.url!=='/scorecard/').map(o=>`<div class="actions"><a class="btn primary" href="${esc(o.url)}">${esc(o.label||o.name)}</a></div>`).join('')}
 </section>`;
@@ -196,7 +208,7 @@ function toolPage(t) {
             ${t.guided?'<button type="button" data-prev class="under" hidden>Back</button>':''}
             <button type="submit" class="btn primary">${t.guided?'Continue':'See my estimate'}</button>
           </div>
-          <p class="calc-local">Your figures stay in this tab. No sign-up needed.</p>
+          <p class="calc-local">Your figures stay in this tab unless you choose to share your estimate. No sign-up needed.</p>
         </form>
         <div class="calc-side">
           <div class="calc-result" data-calc-output tabindex="-1" aria-label="Estimate" role="region"></div>
@@ -210,14 +222,11 @@ function toolPage(t) {
         </div>
       </div>
       ${t.id==='insurance-gap'?`<section class="gap-review" data-review><div><p class="eyebrow">Family protection</p><h2>My insurance gap scorecard</h2><p>Use your own figures above. Tick only what you’ve checked. No policy details are needed here.</p>
-      <label><input type="checkbox" data-verify>We’ve checked the bills and income that would continue.</label>
-      <label><input type="checkbox" data-verify>I’ve checked loan balances and any separate loan protection.</label>
-      <label><input type="checkbox" data-verify>I know which savings my family could access.</label>
-      <label><input type="checkbox" data-verify>I’ve checked the death benefit and end date for each policy or takaful certificate.</label></div>
+      ${gapChecks.map(check=>`<label><input type="checkbox" data-verify>${check}</label>`).join('')}</div>
       <div><div data-check-result aria-live="polite"></div><button type="button" data-save-gap class="btn primary">Save my scorecard</button></div></section>`:''}
       <div class="calc-contact" id="contact">
         <div><h2>Talk it through with Balla.</h2><p class="calc-prompt">“${t.prompt}”</p>
-        <p>Start with one question. Your figures stay out of messages and contact requests.</p>
+        <p>Want me to review the numbers with you? Ask for a personal email reply and choose whether to include your figures. WhatsApp chats and email checklists leave them out.</p>
         ${talk(t.subject,'Chat with Balla','primary')}</div>
         <div data-enquiry="${t.id}"></div>
       </div>

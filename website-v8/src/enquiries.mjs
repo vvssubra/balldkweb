@@ -1,3 +1,5 @@
+import {sharedResult} from './results.mjs';
+
 // Only the requested topic and name affect the checklist. Answers, scores,
 // contact details and tracking parameters never appear in the return URLs.
 const checklistTopics = {
@@ -149,16 +151,16 @@ export function ownerMail(env) {
     const test = id === undefined;
     const label = path==='career' ? 'Join my team' : 'Financial advice';
     const prefix=test?'TEST · ':'';
-    const text=test?'This is a test of the owner email for a WhatsApp callback. No visitor record was created.':'Someone has asked for one WhatsApp reply. Review the score and contact details in your private inbox.';
+    const text=test?'This is a test of the owner email for a WhatsApp callback. No visitor record was created.':'Someone has asked for one WhatsApp reply. Review the score and contact details in your private Studio inbox.';
     const keyId=test?'test/'+path+'/'+Math.floor(Date.now()/60000):'callback/'+id;
     return sendBallaEmail(key,from,owner,'balladk-'+keyId,{
       subject:prefix+'Balla DK · WhatsApp reply requested · '+label,
-      text:prefix+label+'\n\n'+text+'\n\n'+origin+'/inbox/?filter=whatsapp'
+      text:prefix+label+'\n\n'+text+'\n\n'+origin+'/studio/#leads/whatsapp'
     });
   };
 }
 
-// One chosen action per request. No assessment data or marketing permission.
+// One chosen action per request. Optional snapshot permission is independent of a reply.
 export async function enquiry(request, env) {
   function reply(status, error, guide) {
     return Response.json(error ? {ok: false, error} : guide ? {ok: true, guide} : {ok: true}, {
@@ -208,7 +210,7 @@ export async function enquiry(request, env) {
   }
 
   const fields = ['name', 'email', 'path', 'source', 'consent', 'website'];
-  for (const field of ['resource','intent']) if (data && Object.hasOwn(data,field)) fields.push(field);
+  for (const field of ['resource','intent','result']) if (data && Object.hasOwn(data,field)) fields.push(field);
   if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== fields.length
       || !fields.every(field => Object.hasOwn(data, field)) || data.website !== '') return invalid();
   const resource = data.resource === undefined ? 'rise' : data.resource;
@@ -229,6 +231,8 @@ export async function enquiry(request, env) {
   const email = data.email.trim().toLowerCase();
   if (!validAddress(email)) return reply(400, 'Please enter a valid email address.');
 
+  const report = sharedResult(data,resource);
+  if (report === false) return reply(400, 'Please review your results or untick the optional report before submitting.');
   const {RESEND_API_KEY:key, EMAIL_FROM:from, EMAIL_OWNER:owner, EMAIL_SITE_URL:siteURL} = env || {};
   const base = emailOrigin(siteURL);
   const configured = typeof key === 'string' && /^[\x21-\x7e]+$/.test(key) &&
@@ -256,18 +260,18 @@ export async function enquiry(request, env) {
       "WHERE NOT EXISTS (SELECT 1 FROM email_guides WHERE " + currentGuide + ") AND " + withinCapacity +
       " ON CONFLICT(email,path,resource) WHERE contacted_at IS NULL DO NOTHING"
     ).bind(name,email,path,source,resource,initial,email,path,resource) : env.DB.prepare(
-      "INSERT INTO enquiries (name,email,path,source,resource,new_tool,consent_scope,owner_alert) " +
-      "SELECT ?,?,?,?,?,?, 'one_email_follow_up_v1', ? " +
+      "INSERT INTO enquiries (name,email,path,source,resource,new_tool,consent_scope,owner_alert,result_json) " +
+      "SELECT ?,?,?,?,?,?, 'one_email_follow_up_v1', ?, ? " +
       "WHERE (SELECT count(*) FROM enquiries WHERE email = ? AND requested_at >= " + days + ") < 4 " +
       "AND " + withinCapacity +
-      " ON CONFLICT(email,path) WHERE contacted_at IS NULL DO NOTHING"
-    ).bind(name,email,path,source,newTool ? 'rise' : resource,newTool,initial,email);
+      " ON CONFLICT DO NOTHING"
+    ).bind(name,email,path,source,newTool ? 'rise' : resource,newTool,initial,report,email);
     const saved = await stmt.run();
     if (!saved?.success) return unavailable();
     if (saved.meta?.changes === 0) {
       const duplicate = await env.DB.prepare('SELECT 1 AS found FROM ' + table + ' WHERE ' +
-        (guide ? currentGuide : 'email = ? AND path = ? AND contacted_at IS NULL') +
-        ' AND ' + withinCapacity + ' LIMIT 1').bind(email,path,...(guide ? [resource] : [])).first();
+        (guide ? currentGuide : 'email = ? AND path = ? AND COALESCE(new_tool,resource) = ? AND (result_json IS NOT NULL) = ? AND contacted_at IS NULL AND report_erased_at IS NULL') +
+        ' AND ' + withinCapacity + ' LIMIT 1').bind(email,path,resource,...(guide ? [] : [report ? 1 : 0])).first();
       if (duplicate?.found === 1) return complete(configured ? 'recorded' : 'stored');
       return reply(429, 'We can’t accept another request just now. Please try again later.');
     }
@@ -284,8 +288,8 @@ export async function enquiry(request, env) {
   const topic = path === 'career' ? 'Join my team' : 'Financial advice';
   const content = guide ? checklistContent(path,resource,name,base) : {
     subject:'Balla DK · New email request · ' + topic,
-    text:'Someone has asked for one personal email reply. Review the request in your private inbox.\n\n' +
-         base + '/inbox/?filter=' + path
+    text:'Someone has asked for one personal email reply. Review the request in your private Studio inbox.\n\n' +
+         base + '/studio/#leads'
   };
   const status = await sendBallaEmail(key,from,guide ? email : owner,
     'balladk-' + intent + '/' + id,content);

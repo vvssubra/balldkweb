@@ -141,17 +141,44 @@ function leadForm(path,resource) {
  if(!Object.hasOwn(topics,resource))return '';
  const topic=topics[resource];
  const contact=(guide)=>`<details class="contact-form by-email" name="email-choice"><summary>${guide?'Email me the '+topic+' checklist':'Ask Balla for a personal email reply'}</summary>
- <form data-contact="${path}" data-resource="${resource}" data-intent="${guide?'guide':'reply'}">
+ <form data-contact="${path}" data-resource="${resource}" data-intent="${guide?'guide':'reply'}" method="post" action="/api/enquiry">
  <p>${guide?'Three things to check and a link back to this '+(isRise?'Scorecard':'calculator')+'.':'I’ll reply about '+(path==='career'?'joining my team':isRise?'your financial questions':'your '+topic+' questions')+'.'} Your figures and scores stay out of this email.</p>
  <label>First name<input required name="name" autocomplete="given-name" maxlength="80"></label>
  <label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
  <input hidden tabindex="-1" autocomplete="off" name="website" aria-hidden="true">
  <label class="consent"><input type="checkbox" name="consent" autocomplete="off" required> I agree that Balla DK may store my name, email, selected path, tool and referral channel to ${guide?'send me this checklist once by email':'reply to me once by email'}. No marketing emails.</label>
+ ${guide?'':`<label class="consent report-consent"><input type="checkbox" name="shareReport" autocomplete="off"><span><strong>${isRise?'Include my answers':'Include my estimate'} (optional)</strong> I agree that Balla DK may privately store and review ${isRise?'my goal, profile answers, individual responses, scores and full results':'all the figures shown, including any examples left in place, '+(resource==='insurance-gap'?'my protection checks and ':'and ')+'my estimate'} to prepare this reply. Only Balla can open this report in Studio. It’s removed in the daily clean-up after 90 days.<small data-share-hint></small></span></label>`}
  <a class="under" href="${isRise?'#privacy':'/scorecard/#privacy'}" ${isRise?'':'target="_blank" rel="noopener noreferrer"'}>Contact and privacy</a>
  <button class="btn primary" type="submit">${guide?'Request my checklist':'Request my reply'}</button><p role="status"></p></form></details>`;
- return contact(true)+contact(false);
+ return isRise ? contact(false)+contact(true) : contact(true)+contact(false);
 }
-for(const box of all('[data-enquiry]'))box.innerHTML=leadForm('financial',box.dataset.enquiry);
+// Optional consent belongs to this form alone. No response data is placed
+// in hidden fields, URLs, storage, email bodies or analytics.
+function attachSharedResult(form,data,fields,status){
+ if(!fields.has('shareReport'))return true;
+ const values=form.readSharedResult?.();
+ if(!values){
+   status.textContent='Please complete your results first, or untick the optional report.';
+   return false;
+ }
+ data.result={consent:'share_report_v1',...values};
+ return true;
+}
+for(const box of all('[data-enquiry]')){
+ box.innerHTML=leadForm('financial',box.dataset.enquiry);
+ box.closest('[data-calculator]')?.bindReportForm?.();
+}
+// A previously selected report may belong to a different person after an
+// autofill, a contact edit or a trip back from another page.
+document.addEventListener('input',event=>{
+ const input=event.target;
+ if(!input.matches('input[name="name"],input[name="email"],input[name="phone"]'))return;
+ const share=input.form?.querySelector('input[name="shareReport"]');
+ if(share)share.checked=false;
+});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted)for(const box of all('input[name="shareReport"]'))box.checked=false;
+});
 document.addEventListener('submit',async event=>{
  if(!event.target.matches('form[data-contact]'))return;
  event.preventDefault();
@@ -161,9 +188,10 @@ document.addEventListener('submit',async event=>{
  const fields=new FormData(form);
  if(!fields.has('consent'))return;
  const data={name:fields.get('name'),email:fields.get('email'),path:form.dataset.contact,resource:form.dataset.resource,source:channel,website:fields.get('website'),consent:true,intent:form.dataset.intent};
+ if(!attachSharedResult(form,data,fields,status))return;
  submit.disabled=true;status.textContent='Saving your request…';
  try{
- const response=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const response=await fetch('/api/enquiry',{method:'POST',redirect:'error',referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const out=await response.json();
  if(!response.ok||out.ok!==true){status.textContent=out.error||'Please try again.';submit.disabled=false;return}
  const guideState={
@@ -172,14 +200,14 @@ document.addEventListener('submit',async event=>{
    stored:'Balla has your request. Automatic email is offline, so the checklist needs to be sent manually.',
    uncertain:'Your request was saved. We couldn’t confirm the email. Please check your inbox and junk folder first.'
  };
- const message=data.intent==='guide'?(guideState[out.guide]||guideState.uncertain):'Your request is recorded. Balla can reply to you by email. You haven’t been added to a mailing list.';
+ const message=data.intent==='guide'?(guideState[out.guide]||guideState.uncertain):'Your request is recorded. Balla can reply to you by email. If a matching request is already pending, your first submission stays on file. You haven’t been added to a mailing list.';
  form.reset();form.innerHTML='<p tabindex="-1" role="status"></p>';
  form.firstElementChild.textContent=message;
  form.firstElementChild.focus();
  }catch{status.textContent='We couldn’t confirm your request. Please retry or use WhatsApp.';submit.disabled=false}
 });
 
-// Only a deliberate submission can share the total. Individual answers never leave the assessment.
+// A callback includes the displayed score. A detailed report requires its own opt-in.
 document.addEventListener('submit',async event=>{
  const form=event.target;
  if(!form.matches('form[data-wa-request]'))return;
@@ -192,9 +220,10 @@ document.addEventListener('submit',async event=>{
   name:fields.get('name'),phone:fields.get('phone'),score:Number(form.dataset.score),path:form.dataset.path,
   consent:true,source:channel,website:fields.get('website')
  };
+ if(!attachSharedResult(form,data,fields,status))return;
  button.disabled=true;status.textContent='Saving your request…';
  try{
-   const response=await fetch('/api/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+   const response=await fetch('/api/whatsapp',{method:'POST',redirect:'error',referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
    const out=await response.json();
    if(!response.ok||out.ok!==true){
     status.textContent=out.error||'Please try again.';button.disabled=false;return;

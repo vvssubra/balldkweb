@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {enquiry} from '../src/enquiries.mjs';
 
-const schema = ['0000_enquiries.sql','0001_resource.sql','0004_email.sql'].map(file =>
-  readFileSync(new URL('../drizzle/' + file, import.meta.url), 'utf8')).join('\n');
+const schema = ['0000_enquiries.sql','0001_resource.sql','0002_whatsapp.sql','0004_email.sql','0009_results.sql'].map(file =>
+  readFileSync(new URL('../drizzle/' + file, import.meta.url), 'utf8')).join('\n')+
+  '\n'+readFileSync(new URL('./finalize-result-indexes.sql',import.meta.url),'utf8');
 const origin = 'https://mentor.example';
 const sample = {
   name: '  Nur   Aina  ', email: ' Reader+TEST@example.org ', path: 'financial',
@@ -51,7 +52,7 @@ test('legacy submissions default to the rise resource', async t => {
   assert.match(requested_at, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
   assert.deepEqual(record, {
     id: 1, name: 'Nur Aina', email: 'reader+test@example.org', path: 'financial',
-    source: 'instagram', resource: 'rise', new_tool: null, owner_alert:'stored', consent_scope: 'one_email_follow_up_v1', contacted_at: null
+    source: 'instagram', resource: 'rise', new_tool: null, owner_alert:'stored', result_json:null, report_erased_at:null, consent_scope: 'one_email_follow_up_v1', contacted_at: null
   });
 });
 test('stores a recognised resource, keeping calculator requests on the financial path', async t => {
@@ -72,7 +73,7 @@ test('retries preserve pending requests and their original attribution', async t
   await check(env, 200);
   const original = env.rows();
   await Promise.all(Array.from({length: 5}, () => check(env, 200, {
-    email: 'reader+test@EXAMPLE.org', name: 'Another Name', source: 'other', resource:'investment'
+    email: 'reader+test@EXAMPLE.org', name: 'Another Name', source: 'other', resource:'rise'
   })));
   assert.deepEqual(env.rows(), original);
   await check(env, 200, {path:'career'});

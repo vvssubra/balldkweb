@@ -5,6 +5,7 @@ const port=Number(process.argv[2]||8786);
 const origin='http://127.0.0.1:'+port;
 const db=new DatabaseSync(':memory:');
 for(const file of readdirSync("drizzle").filter(s=>s.endsWith(".sql")).sort())db.exec(readFileSync("drizzle/"+file,"utf8"));
+db.exec(readFileSync('scripts/finalize-result-indexes.sql','utf8'));
 // Loopback only. A synthetic owner and disposable SQLite data exercise the private view.
 const env={
  INBOX_OWNER:'preview@example.invalid',

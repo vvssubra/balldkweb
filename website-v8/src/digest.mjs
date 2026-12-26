@@ -70,14 +70,14 @@ export async function sendDigests(event,env){
         'Checklists are counted separately. A checklist request alone gives no permission for follow-up.',
         'This report counts requests received, including those already answered. One person may make more than one request.'
       ];
-      const link=origin+'/inbox/';
-      const text=lines.join('\n\n')+'\n\nOpen the private inbox\n'+link;
+      const link=origin+'/studio/#leads';
+      const text=lines.join('\n\n')+'\n\nOpen Studio leads\n'+link;
       const html='<main style="max-width:540px;margin:auto;font:16px/1.5 Arial,sans-serif;color:#0b1933">'+
         '<header style="background:#0b1933;color:#fff;padding:24px"><b style="color:#f0cd8b">Balla DK · '+label+' enquiries</b>'+
         '<p>'+lines[0]+'</p><h1 style="font:normal 30px Georgia;margin:0">'+lines[1]+'</h1></header>'+
         '<section style="padding:12px 24px 28px;background:#f7f5ee">'+lines.slice(2).map((s,i)=>
           i===2||i===4?'<h2 style="font-size:18px">'+s+'</h2>':'<p>'+s+'</p>').join('')+
-        '<a href="'+link+'" style="color:#174473;font-weight:bold">Open the private inbox</a></section></main>';
+        '<a href="'+link+'" style="color:#174473;font-weight:bold">Open Studio leads</a></section></main>';
       return await sendBallaEmail(key,from,to,'balladk-'+kind+'/'+date(start),{subject,text,html});
     } catch {
       return 'unavailable';

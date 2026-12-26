@@ -1,8 +1,10 @@
 (() => {
 'use strict';
-const names={overview:'Overview',analytics:'Analytics',leads:'Leads',blog:'Articles',comments:'Comments',events:'Events',media:'Photo library',videos:'Video gallery',pages:'Website pages',campaigns:'Campaign links'};
-const groups=[['Workspace','overview','analytics','leads'],['Publishing','blog','comments','events','campaigns'],['Website','pages','media','videos']];
+const names={overview:'Overview',analytics:'Analytics',leads:'Lead inbox',team:'Team access',blog:'Articles',comments:'Comments',events:'Events',media:'Photo library',videos:'Video gallery',pages:'Website pages',campaigns:'Campaign links'};
+const groups=[['Workspace','overview','analytics','leads'],['Publishing','blog','comments','events','campaigns'],['Website','pages','media','videos'],['Administration','team']];
 const icons={
+ team:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM9 12l2 2 4-5',
+ logout:'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  analytics:'M3 20h18M5 16v-5m7 5V4m7 12V8',
  leads:'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5',
@@ -20,7 +22,7 @@ const icons={
  inbox:'M3 14l3-10h12l3 10v6H3zM3 14h6l1 3h4l1-3h6'
 };
 const $=s=>document.querySelector(s);
-const valid=(key,owner)=>Object.hasOwn(names,key)&&(owner||key!=='leads');
+const valid=(key,{owner,canLeads,inboxOnly})=>Object.hasOwn(names,key)&&(key==='leads'?canLeads:key==='team'?owner:!inboxOnly);
 const post=(ctx,path,data)=>ctx.request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 const my=(ms,short=false)=>new Date(ms).toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',...(!short&&{weekday:'long',year:'numeric'})});
 const num=v=>Number(v||0).toLocaleString('en-MY');
@@ -43,19 +45,19 @@ function shell(ctx){
  current=ctx;
  const {owner,publishes,icon,tab}=ctx;
  menu(false);document.title=names[tab]+' · Balla DK Studio';
- $('#tabs').innerHTML=groups.map(([title,...keys])=>`<div class="rail-title">${title}</div>`+keys.filter(k=>valid(k,owner)).map(k=>`<button data-dest="${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${names[k]}</button>`).join('')).join('');
+ $('#tabs').innerHTML=groups.filter(([, ...keys])=>keys.some(k=>valid(k,ctx))).map(([title,...keys])=>`<div class="rail-title">${title}</div>`+keys.filter(k=>valid(k,ctx)).map(k=>`<button data-dest="${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${names[k]}</button>`).join('')).join('');
  onGo($('#tabs'),ctx,()=>menu(false));
- $('#profile').innerHTML=(owner?'<img alt="" src="/assets/portrait-hero.jpg">':icon('person'))+'<div><strong>'+(owner?'Balla DK':publishes?'Content team':'Marketing team')+'</strong><small>'+(owner?'Owner':publishes?'Publisher':'Editor')+'</small></div>';
+ $('#profile').innerHTML=(owner?'<img alt="" src="/assets/portrait-hero.jpg">':icon('person'))+'<div><strong>'+ctx.html(ctx.roleTitle)+'</strong><small>'+ctx.html(ctx.email)+'</small></div>';
  $('#mast').innerHTML=`<div class="mast-label"><button class="quiet" id="mobile-menu" aria-label="Open menu" aria-controls="rail">${icon('menu')}</button><span>Studio</span><i>/</i><b>${names[tab]}</b></div>
- <div class="mast-tools"><button id="find" aria-label="Search Studio">${icon('search')}<span>Search Studio</span><kbd>⌘ K</kbd></button>
- <a href="/" target="_blank" rel="noopener" aria-label="View website"><span>View website</span>${icon('external')}</a></div>`;
+ <div class="mast-tools"><button id="find" ${ctx.inboxOnly?'hidden':''} aria-label="Search Studio">${icon('search')}<span>Search Studio</span><kbd>⌘ K</kbd></button>
+ <a href="/" target="_blank" rel="noopener" aria-label="View website"><span>View website</span>${icon('external')}</a><a href="/cdn-cgi/access/logout" data-logout aria-label="Sign out" title="Sign out">${icon('logout')}<span>Sign out</span></a></div>`;
  $('#find').onclick=()=>command(ctx);$('#mobile-menu').onclick=()=>menu(true);$('#shade').onclick=()=>menu(false);
  $('#rail .brandlock').onclick=e=>{e.preventDefault();menu(false);ctx.go('overview')};
 }
 async function command(ctx){
  const {owner,icon,html,request}=ctx,box=$('#command');
- if(box.open)return;
- let list=Object.keys(names).filter(k=>valid(k,owner)).map(k=>[k,'',names[k],'Studio']);
+ if(box.open||ctx.inboxOnly)return;
+ let list=Object.keys(names).filter(k=>valid(k,ctx)).map(k=>[k,'',names[k],'Studio']);
  list.push(['blog','new','New article','Create'],['events','new','New event','Create']);
  box.innerHTML=`<div class="finder">${icon('search')}<input type="search" aria-label="Search Studio" placeholder="Find a tool, article or event" autofocus>${closeBtn(ctx)}</div><section></section>`;
  const input=box.querySelector('input');
@@ -106,7 +108,7 @@ async function overview(ctx){
  const metrics=[['visits','Visits','person'],['views','Page views','preview'],['finishes','RISE results','score'],['leads','New leads','leads']];
  const tiles=metrics.map(([k,title,key])=>{
    const now=r.totals[k],diff=now-r.previous[k];
-   return btn(k==='leads'&&owner?'leads':'analytics',`<span class="w-kpi-label"><i>${icon(key)}</i>${title}</span><strong>${num(now)}</strong><small>${diff?(diff>0?'+':'')+num(diff)+' vs prior period':now?'Unchanged vs prior period':'No new activity'}</small>`,k==='leads'&&owner?'':days+'-'+k,'w-tile');
+   return btn(k==='leads'&&ctx.canLeads?'leads':'analytics',`<span class="w-kpi-label"><i>${icon(key)}</i>${title}</span><strong>${num(now)}</strong><small>${diff?(diff>0?'+':'')+num(diff)+' vs prior period':now?'Unchanged vs prior period':'No new activity'}</small>`,k==='leads'&&ctx.canLeads?'':days+'-'+k,'w-tile');
  }).join('');
  const posted=posts.filter(a=>a.live).length;
  const rows=posts.slice(0,4).map(a=>`<button class="w-story" data-dest="blog" data-arg="${html(a.slug)}">
@@ -120,7 +122,7 @@ async function overview(ctx){
  <div class="w-left"><section class="w-card w-chart"></section>
  <section class="w-card">${panelTitle('Articles',btn('blog','View all'))}${rows||'<p>No articles yet.</p>'}</section></div>
  <div class="w-right"><section class="w-feature"><div class="w-illustration"></div><div><small>Publishing</small><h2>${posted} ${posted===1?'article':'articles'} live</h2><p>Share your latest story across social channels.</p>${btn('campaigns',icon('campaigns')+'Create a link','','primary')}</div></section>
- <section class="w-card w-work">${panelTitle('To review')}${owner?task('leads','Open enquiries',pending,'pending')+(r.pending.guides?'<a class="w-task" href="/inbox/?filter=guides" target="_blank" rel="noopener">'+icon('inbox')+'Open checklists<b>'+num(r.pending.guides)+'</b></a>':''):''}${task('comments','Pending comments',counts.pending)}${task('blog','Article drafts',posts.filter(a=>a.changed).length,'filter:drafts')}${task('events','Unpublished events',events.filter(a=>!a.live).length,'filter:drafts')}${ctx.changed?task('pages','Website draft',1):''}</section>
+ <section class="w-card w-work">${panelTitle('To review')}${ctx.canLeads?task('leads','Open enquiries',pending,'pending')+task('leads','Checklists to review',r.pending.guides,'guides'):''}${task('comments','Pending comments',counts.pending)}${task('blog','Article drafts',posts.filter(a=>a.changed).length,'filter:drafts')}${task('events','Unpublished events',events.filter(a=>!a.live).length,'filter:drafts')}${ctx.changed?task('pages','Website draft',1):''}</section>
  <section class="w-card w-next">${panelTitle('Coming up',btn('events',icon('add')+'Event','new'))}
  ${schedule.slice(0,4).map(([t,k,arg,name])=>btn(k,'<small>'+html(my(t,true))+'</small>'+html(name),html(arg),'w-task')).join('')||'<p>Scheduled articles and upcoming events will appear here.</p>'}</section></div></div>
  <p class="w-hint">Visits and page views include readers who allow analytics. A visit represents a browser tab session. Leads come from submitted contact requests.</p>`;

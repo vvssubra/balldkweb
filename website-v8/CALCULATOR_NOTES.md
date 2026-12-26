@@ -1,6 +1,6 @@
 # Malaysian family calculators
 
-The seven tools show their answers without a sign-up. Each result includes an action to try, a local text download, a print or PDF option and a way to discuss the topic with Balla. The calculator script keeps numbers in memory. It sends no answers to a server or tracking service. A visitor can request a topic checklist, ask for one personal email reply, or start a WhatsApp conversation. The contact links omit financial figures. The checklist email and the personal download serve different purposes. Only the download includes the visitor’s numbers.
+The seven tools show their answers without a sign-up. Each result includes an action to try, a local text download, a print or PDF option and a way to discuss the topic with Balla. Figures stay on the visitor’s device by default. Analytics excludes financial figures. A visitor can request a topic checklist, ask for one personal email reply or start a WhatsApp conversation. On a personal email request, the visitor can separately choose to share their inputs and result with Balla. Only the owner can see the shared report in Studio. The scheduled Worker removes detailed snapshots after 90 days. Checklist emails and contact links omit the visitor’s figures. See [report handling](ANALYTICS.md).
 
 ## Plan my next payday
 

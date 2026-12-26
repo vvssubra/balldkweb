@@ -1,4 +1,7 @@
-// Private aggregates use the trusted Studio role. Contact data is served only on the owner route.
+import {guideText} from './enquiries.mjs';
+import {ownerMail} from './enquiries.mjs';
+import {whatsappSender} from './whatsapp.mjs';
+// Private aggregates use the trusted Studio role. Detailed results require an owner session.
 const insightDay=offset=>new Date(Date.now()+28800000+offset*86400000).toISOString().slice(0,10);
 const insightSources=['direct','facebook','instagram','tiktok','youtube','search','other'];
 const insightActions=['views','clicks','starts','finishes','downloads','shares','nextsteps','registrations'];
@@ -67,7 +70,7 @@ async function insightSummary(db,days){
   const traffic=await db.prepare("SELECT day,source,"+metrics+" FROM studio_metrics WHERE day BETWEEN ? AND ? GROUP BY day,source").bind(dates[0],to).all();
   const pages=await db.prepare("SELECT path,"+metrics+" FROM studio_metrics WHERE day BETWEEN ? AND ? GROUP BY path ORDER BY views DESC,clicks DESC LIMIT 500").bind(from,to).all();
   const streams=['enquiries','rise_whatsapp','email_guides'].map((table,i)=>
-    "SELECT path,source,requested_at,contacted_at,"+(i===2?1:0)+" AS guide FROM "+table+" WHERE "+Object.values(insightScope)[i]);
+    "SELECT path,source,requested_at,contacted_at,"+(i===0?"COALESCE(new_tool,resource)":"resource")+" AS resource,"+(i===2?1:0)+" AS guide FROM "+table+" WHERE "+Object.values(insightScope)[i]);
   const leads=await db.prepare("SELECT date(requested_at,'+8 hours') AS day,path,source,guide,COUNT(*) AS n FROM ("+
     streams.map(s=>s+' AND requested_at>=?').join(' UNION ALL ')+') GROUP BY day,path,source,guide').bind(since,since,since).all();
   const open=await db.prepare("SELECT path,guide,count(*) AS n FROM ("+
@@ -89,44 +92,113 @@ async function insightSummary(db,days){
       else {item.leads+=n;item[path]+=n}
     }
   }
+  const resources=await db.prepare("SELECT resource,SUM(CASE WHEN guide=0 AND path='financial' THEN 1 ELSE 0 END) AS financial,"+
+    "SUM(CASE WHEN guide=0 AND path='career' THEN 1 ELSE 0 END) AS career,SUM(guide) AS guides FROM ("+
+    streams.map(s=>s+' AND requested_at>=?').join(' UNION ALL ')+') GROUP BY resource ORDER BY COUNT(*) DESC,resource')
+    .bind(...streams.map(()=>insightDay(-days)+' 16:00:00')).all();
   const allRows=[...history.values()],daily=allRows.slice(days);
   const sum=rows=>{const totals=insightCounters();for(const d of rows)for(const key in totals)totals[key]+=d[key];return totals};
-  return {days,from,to,totals:sum(daily),previous:sum(allRows.slice(0,days)),pending,daily,
+  return {days,from,to,totals:sum(daily),previous:sum(allRows.slice(0,days)),pending,daily,resources:resources.results,
     sources:[...sources.values()].sort((a,b)=>b.visits-a.visits||b.leads-a.leads),pages:pages.results};
 }
-async function insightLeads(db,q){
-  const stage=q.stage||'pending',path=q.path||'all',via=q.via||'all',source=q.source||'all',page=q.page||1;
-  const term=q.term??'';
-  if(!['pending','priority','due','replied','all'].includes(stage)||!['all','financial','career'].includes(path)||
-    !['all','email','whatsapp'].includes(via)||!['all',...insightSources].includes(source)||!Number.isInteger(page)||page<1||page>50000||
-    typeof term!=='string'||term.length>100)return null;
-  const parts='id,name,path,source,requested_at,contacted_at,flagged,due,team_note,crm_revision';
-  const combined="SELECT "+parts+",'email' AS via,email AS contact,NULL AS score,COALESCE(new_tool,resource) AS resource,owner_alert AS delivery FROM enquiries WHERE "+insightScope.email+
-    " UNION ALL SELECT "+parts+",'whatsapp' AS via,phone AS contact,score,resource,status AS delivery FROM rise_whatsapp WHERE "+insightScope.whatsapp;
+const insightResources=['rise','insurance-gap','cash-flow','income-growth','investment','education','retirement','estate'];
+const insightTests="lower(email) IN ('balladk-financial-test@example.invalid','balladk-career-test@example.invalid')";
+const insightChannels={email:'enquiries',whatsapp:'rise_whatsapp',guide:'email_guides'};
+// Each row represents one permission, never a combined marketing profile.
+// A phone or email can belong to more than one person. Never join responses by contact.
+function insightProjection(via,owner,detail=false){
+  const reply=via==='email'||via==='whatsapp', wa=via==='whatsapp', guide=via==='guide';
+  const projection=[
+    'id',"CASE WHEN withdrawn_at IS NULL THEN name ELSE 'Request #' || id END AS name",'path','source','requested_at','contacted_at','withdrawn_at',
+    reply?'flagged,due,crm_revision':'0 AS flagged,NULL AS due,0 AS crm_revision',
+    "'"+via+"' AS via",
+    via==='email'||via==='test'?'COALESCE(new_tool,resource) AS resource':'resource',
+    wa||guide?'status AS delivery':'owner_alert AS delivery',
+    wa&&owner?'CASE WHEN withdrawn_at IS NULL THEN score END AS score':'NULL AS score',
+    owner&&reply?'result_json IS NOT NULL AS shared':'0 AS shared',
+    'NULL AS event_id','NULL AS event_title'
+  ];
+  const contact='CASE WHEN withdrawn_at IS NULL THEN '+(wa?'phone':'email')+' END';
+  if(detail){
+    projection.push(contact+' AS contact',reply?'team_note':'NULL AS team_note');
+    if(owner&&reply)projection.push('result_json');
+  }else projection.push(contact+' AS search_contact');
+  return 'SELECT '+projection.join(',')+' FROM '+(via==='test'?'enquiries':insightChannels[via])+
+      ' WHERE '+(via==='test'?insightTests:insightScope[via]);
+}
+function insightBookings(detail=false){
+  return "SELECT s.id,s.name,'event' AS path,s.source,s.requested_at,NULL AS contacted_at,NULL AS withdrawn_at,0 AS flagged,NULL AS due,0 AS crm_revision,"+
+    "'event' AS via,'event' AS resource,s.status AS delivery,NULL AS score,0 AS shared,s.event_id,"+
+    "COALESCE(json_extract(e.live,'$.title'),json_extract(e.draft,'$.title'),e.slug) AS event_title,s.email AS "+(detail?'contact':'search_contact')+
+    " FROM event_signups s JOIN studio_events e ON e.id=s.event_id WHERE s.consent_scope='event_booking_v1'";
+}
+async function insightLeads(db,q,owner){
+  const {stage='pending',path='all',via='all',source='all',page=1,term='',resource='all'}=q;
+  const replies="via IN ('email','whatsapp')",pending=replies+' AND contacted_at IS NULL';
+  const conditions={all:'1=1',pending,priority:pending+' AND flagged=1',due:pending+" AND due<='"+insightDay(0)+"'",
+    withdrawn:'withdrawn_at IS NOT NULL',replied:replies+' AND contacted_at IS NOT NULL AND withdrawn_at IS NULL',guides:"via='guide' AND contacted_at IS NULL",sent:"via='guide' AND contacted_at IS NOT NULL AND withdrawn_at IS NULL",
+    ...(owner?{shared:'shared=1',events:"via='event'",tests:"via='test'"}:{})};
+  if(typeof stage!=='string'||!Object.hasOwn(conditions,stage)||!['all','financial','career'].includes(path)||
+    !['all','email','whatsapp','guide',...(owner?['event']:[])].includes(via)||!['all',...insightSources].includes(source)||
+    !['all',...insightResources].includes(resource)||!Number.isInteger(page)||page<1||page>50000||
+    typeof term!=='string'||term.length>100||/[\p{Cc}\p{Cf}]/u.test(term))return null;
+  const sources=stage==='tests'?[insightProjection('test',true)]:[
+    ...Object.keys(insightChannels).map(key=>insightProjection(key,owner)),
+    ...(owner?[insightBookings()]:[])
+  ];
   const filters=['1=1'],args=[];
-  for(const [key,val] of Object.entries({path,via,source}))if(val!=='all'){filters.push(key+'=?');args.push(val)}
+  for(const [key,val] of Object.entries({path,via,source,resource}))if(val!=='all'){filters.push(key+'=?');args.push(val)}
   if(term.trim()){
-    filters.push("instr(lower(name||' '||contact),lower(?))>0");args.push(term.trim());
+    const search=term.trim();
+    filters.push("instr(lower(name||' '||search_contact||' '||COALESCE(event_title,'')),lower(?))>0");
+    args.push(search);
   }
-  const base=' FROM ('+combined+') WHERE '+filters.join(' AND ');
-  const pending='contacted_at IS NULL',priority=pending+' AND flagged=1',due=pending+" AND due<='"+insightDay(0)+"'";
-  const stats=await db.prepare('SELECT COUNT(*) AS total, COUNT(CASE WHEN '+pending+' THEN 1 END) AS pending, COUNT(CASE WHEN '+priority+' THEN 1 END) AS priority, COUNT(CASE WHEN '+due+' THEN 1 END) AS due'+base).bind(...args).first();
-  const condition={all:'1=1',pending,priority,due,replied:'contacted_at IS NOT NULL'}[stage];
+  const base=' FROM ('+sources.join(' UNION ALL ')+') WHERE '+filters.join(' AND ');
+  const stats=await db.prepare('SELECT '+Object.entries(conditions).map(([key,cond])=>
+    'COUNT(CASE WHEN '+cond+' THEN 1 END) AS "'+key+'"').join(',')+base).bind(...args).first();
   const size=20;
-  const rows=await db.prepare('SELECT *'+base+' AND '+condition+
-    ' ORDER BY contacted_at IS NULL DESC, flagged DESC, due IS NULL ASC, due ASC, requested_at DESC,id DESC,via ASC LIMIT ? OFFSET ?').bind(...args,size,(page-1)*size).all();
-  return {rows:rows.results,stats:{...stats,all:stats.total,replied:stats.total-stats.pending},page,size};
+  const current=Math.min(page,Math.max(1,Math.ceil(stats[stage]/size)));
+  const fields='id,name,path,source,requested_at,contacted_at,withdrawn_at,flagged,due,crm_revision,via,resource,delivery,score,shared,event_id,event_title';
+  const rows=await db.prepare('SELECT '+fields+base+' AND '+conditions[stage]+
+    ' ORDER BY '+(stage==='all'?'':"flagged DESC, due IS NULL ASC, due ASC, ")+
+    "COALESCE(withdrawn_at,contacted_at,requested_at) DESC,id DESC,via ASC LIMIT ? OFFSET ?").bind(...args,size,(current-1)*size).all();
+  return {rows:rows.results,stats:{...stats,total:stats.all},page:current,size};
+}
+function insightReport(raw,resource){
+  if(typeof raw!=='string')return null;
+  try{
+    const r=JSON.parse(raw);
+    if(r?.version!==1||r.consent!=='share_report_v1'||r.kind!==(resource==='rise'?'rise':'calculator'))return null;
+    const text=v=>typeof v==='string'?v:'';
+    const score=v=>Number.isInteger(v)&&v>=0&&v<=100?v:null;
+    const list=v=>Array.isArray(v)?v:[];
+    return {version:r.version,consent:r.consent,kind:r.kind,title:text(r.title),summary:text(r.summary),score:score(r.score),priority:text(r.priority),reason:text(r.reason),
+      opener:text(r.opener),steps:list(r.steps).map(text),disclaimer:text(r.disclaimer),
+      pillars:list(r.pillars).map(v=>({name:text(v.name),score:score(v.score)})),
+      metrics:list(r.metrics).map(v=>({label:text(v.label),value:text(v.value)})),
+      answers:list(r.answers).map(v=>({section:text(v.section),question:text(v.question),answer:text(v.answer),focus:v.focus===true}))};
+  }catch{return null}
+}
+async function insightDetail(db,via,id,owner,site){
+  const query=via==='event'?insightBookings(true)+' AND s.id=?':insightProjection(via,owner,true)+' AND id=?';
+  const row=await db.prepare(query).bind(id).first();
+  if(!row)return null;
+  const {result_json,...record}=row;
+  if(owner&&record.shared)record.result=insightReport(result_json,record.resource);
+  if(via==='guide'&&!record.withdrawn_at)record.checklist=guideText(row.path,row.resource,row.name,site);
+  return record;
 }
 // Identity and role are verified by the Studio gate, never supplied in the body.
-export async function insights(request,env,published,role){
+export async function insights(request,env,published,role,canLeads=role==='owner'){
   const url=new URL(request.url),route=url.pathname;
-  const measure=route==='/api/measure',leads=route==='/api/studio/insights/leads';
+  const measure=route==='/api/measure',leads=route==='/api/studio/insights/leads',owner=role==='owner';
   if(!measure&&!leads&&route!=='/api/studio/insights')return null;
   const reply=(data,status=200)=>Response.json(data,{status,headers:{
     'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}});
   const denied=()=>reply({error:'Access denied.'},403);
   const invalid=()=>reply({error:'Check your selection and try again.'},400);
-  if(!measure&&role!=='owner'&&(leads||!['publisher','editor'].includes(role)))return denied();
+  const stale=()=>reply({error:'This request has changed. Refresh before making another edit.'},409);
+  if(!measure&&(leads?canLeads!==true:!['owner','publisher','editor'].includes(role)))return denied();
   try{
     const db=env.DB;
     if(!measure&&!leads){
@@ -142,23 +214,57 @@ export async function insights(request,env,published,role){
     const data=await insightRow(request);
     if(!data)return invalid();
     if(measure)return await insightMeasure(db,data,published)?reply({ok:true}):invalid();
-    if(data.action==='list'){
-      const list=await insightLeads(db,data);
-      return list?reply(list):invalid();
-    }
     const {id,via,revision,action,due,note,flagged}=data;
-    const table=via==='email'?'enquiries':via==='whatsapp'?'rise_whatsapp':null;
-    if(!table||!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(revision)||revision<0)return invalid();
+    if(!owner&&(['test','event'].includes(via)||['tests','events','shared'].includes(data.stage)||['removeReport','withdraw','testAlert'].includes(action)))return denied();
+    if(action==='list'){
+      const list=await insightLeads(db,data,owner);
+      if(!list)return invalid();
+      if(owner)list.alertChannel=ownerMail(env)?'Email':whatsappSender(env)?'WhatsApp':null;
+      return reply(list);
+    }
+    if(action==='testAlert'){
+      if(!['financial','career'].includes(data.path)||data.confirm!==true||Object.keys(data).length!==3)return invalid();
+      const send=ownerMail(env)||whatsappSender(env);
+      if(!send)return reply({error:'Connect a verified sender and receiving address before testing.'},503);
+      const test=data.path==='financial'?{name:'TEST Aina',phone:'+447700900123',score:66}:{name:'TEST Kumar',phone:'+447700900124',score:74};
+      return reply({status:await send({...test,path:data.path})});
+    }
+    if(!['email','whatsapp','guide','event','test'].includes(via)||!Number.isSafeInteger(id)||id<1)return invalid();
+    if(action==='detail'){
+      const record=await insightDetail(db,via,id,owner,env.EMAIL_SITE_URL||(url.protocol==='https:'?url.origin:undefined));
+      return record?reply({record}):reply({error:'This record is no longer available.'},404);
+    }
+    if(!Number.isSafeInteger(revision)||revision<0)return invalid();
+    if(action==='withdraw'){
+      if(!Object.hasOwn(insightChannels,via)||data.confirm!==true||(via==='guide'&&revision!==0))return invalid();
+      // One verified request only. Preserve existing closure time for prior replies.
+      // Remove shared answers and notes atomically, including for previously answered requests.
+      const clear=via==='guide'?'':',flagged=0,due=NULL,team_note=NULL,crm_revision=crm_revision+1,'+
+        'report_erased_at=CASE WHEN result_json IS NOT NULL THEN CURRENT_TIMESTAMP ELSE report_erased_at END,result_json=NULL';
+      const result=await db.prepare('UPDATE '+insightChannels[via]+
+        ' SET withdrawn_at=CURRENT_TIMESTAMP,contacted_at=COALESCE(contacted_at,CURRENT_TIMESTAMP)'+clear+
+        ' WHERE id=? AND withdrawn_at IS NULL AND '+insightScope[via]+(via==='guide'?'':' AND crm_revision=?'))
+        .bind(...(via==='guide'?[id]:[id,revision])).run();
+      return result.meta?.changes===1?reply({ok:true}):stale();
+    }
+    if(via==='guide'){
+      if(action!=='sent'||revision!==0)return invalid();
+      const sent=await db.prepare('UPDATE email_guides SET contacted_at=CURRENT_TIMESTAMP WHERE id=? AND contacted_at IS NULL AND '+insightScope.guide).bind(id).run();
+      return sent?.meta?.changes===1?reply({ok:true}):stale();
+    }
+    if(!['email','whatsapp'].includes(via))return invalid();
+    const table=insightChannels[via],guard=' WHERE id=? AND withdrawn_at IS NULL AND crm_revision=? AND '+insightScope[via];
     let change;
     if(action==='replied'){
-      change=db.prepare("UPDATE "+table+" SET contacted_at=CURRENT_TIMESTAMP,crm_revision=crm_revision+1 WHERE id=? AND crm_revision=? AND contacted_at IS NULL AND "+insightScope[via]).bind(id,revision);
+      change=db.prepare('UPDATE '+table+' SET contacted_at=CURRENT_TIMESTAMP,crm_revision=crm_revision+1'+guard+' AND contacted_at IS NULL').bind(id,revision);
     }else if(action==='edit'){
       if(typeof note!=='string'||note.length>500||/[\p{Cc}\p{Cf}]/u.test(note.replace(/[\n\r]/g,''))||typeof flagged!=='boolean'||
         typeof due!=='string'||(due!==''&&(!/^20\d\d-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)))return invalid();
-      change=db.prepare("UPDATE "+table+" SET flagged=?, due=?, team_note=?,crm_revision=crm_revision+1 WHERE id=? AND crm_revision=? AND contacted_at IS NULL AND "+insightScope[via]).bind(flagged?1:0,due||null,note.trim()||null,id,revision);
+      change=db.prepare('UPDATE '+table+' SET flagged=?, due=?, team_note=?,crm_revision=crm_revision+1'+guard+' AND contacted_at IS NULL').bind(flagged?1:0,due||null,note.trim()||null,id,revision);
+    }else if(action==='removeReport'&&data.confirm===true){
+      change=db.prepare('UPDATE '+table+' SET result_json=NULL,report_erased_at=CURRENT_TIMESTAMP,crm_revision=crm_revision+1'+guard+' AND result_json IS NOT NULL').bind(id,revision);
     }else return invalid();
     const result=await change.run();
-    if(result.meta?.changes!==1)return reply({error:'This request has changed. Refresh before making another edit.'},409);
-    return reply({ok:true});
+    return result.meta?.changes===1?reply({ok:true}):stale();
   }catch{return reply({error:'Cannot load these records at the moment. Please try again.'},503)}
 }

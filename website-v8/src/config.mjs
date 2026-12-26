@@ -1,6 +1,7 @@
 // Node build time only. Publish absolute metadata for the host being built.
 export const origin = process.env.SITE_URL || 'https://staging.example.com';
 if(!origin.startsWith('https://') || new URL(origin).origin!==origin)throw Error('SITE_URL must be an HTTPS origin without a trailing slash');
+export const businessEmail = 'info@balladk.com';
 export const phone = '60122202217';
 export const navigation = [
   ['/#rise','R.I.S.E.™'],['/financial/','For clients'],['/career/','Join my team'],['/#balla','About'],['/resources/','Calculators'],['/blog/','Blog'],['/#speaking','Speaking']

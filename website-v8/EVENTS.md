@@ -1,13 +1,13 @@
 # Running events in Balla DK Studio
 
-Open **Studio → Events**. Editors can prepare drafts, preview pages and see booking totals. Only the owner can publish, schedule, unpublish, see guest details, manage attendance or export the list.
+Open **Studio → Events**. Editors can prepare drafts, preview pages and see booking totals. Publishers and the owner can publish, schedule or unpublish events. Only the owner can see guest details, manage attendance or export the list. The owner can also find individual bookings under **Events** in the [lead inbox](ANALYTICS.md).
 
 ## Prepare a session
 
 1. Choose **New event** or **Duplicate**. A copy needs fresh dates and starts with an empty guest list. Check the **Event URL** carefully. It becomes permanent at the first save.
 2. Enter the session times in Malaysia time (MYT), what people will learn and one agenda item per line. The venue or platform is public. Send private meeting links directly to confirmed guests.
 3. Choose a registration method below. Under **Promotion**, add a photo and description, select **Spotlight**, **Banner** or **Card**, then tick the pages where you want to promote the session.
-4. Leave **Show from** blank for immediate publication or choose a time before the session starts. Select **Save draft**, then **Preview**. Ask the owner to review and confirm **Publish event** or **Schedule event**. Changes to a live page also need publishing.
+4. Leave **Show from** blank for immediate publication or choose a time before the session starts. Select **Save draft**, then **Preview**. Ask the owner or a publisher to review and confirm **Publish event** or **Schedule event**. Changes to a live page also need publishing.
 
 ## Choose how to take bookings
 

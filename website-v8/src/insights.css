@@ -58,6 +58,7 @@
 .is-work .is-controls{padding:1.1rem clamp(.85rem,2cqi,1.5rem);justify-content:flex-start;gap:.56rem}
 .is-work .is-controls>div{display:flex;flex:1 1 15rem;min-width:0;gap:.5rem}
 .is-work .is-controls input[type=search]{flex:1}
+.is-work .is-controls button.crm-refine{display:none}
 .is-work .is-controls select{flex:1 0 auto}
 .is-work .is-records{border-bottom:1px solid var(--is-border)}
 .is-work .is-records button{display:grid;grid-template-columns:auto 1.1fr 1fr 1fr;width:100%;gap:1.1rem;border:0;border-top:1px solid var(--is-border);padding:1.07rem clamp(.85rem,2cqi,1.5rem);text-align:left;line-height:1.4;letter-spacing:-.01em;border-radius:0;font-size:.96rem;font-weight:550;overflow-wrap:anywhere}
@@ -109,3 +110,103 @@
 .studio .is-extra{display:flex;flex-wrap:wrap;gap:.3rem;padding:.6rem 1rem 0}
 .studio .is-extra button{font-size:.82rem;min-height:34px;padding:.4rem .6rem}
 .studio .is-extra button[aria-pressed=true]{color:#102642;background:#fff3df;border-color:#dec080}
+
+/* Studio inbox. Scales to the width remaining beside the navigation rail. */
+.is-work .crm-reminder{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.87rem;color:var(--is-muted);padding:.3rem clamp(1rem,2cqi,1.5rem) 1rem}
+.is-work .crm-reminder .quiet{min-height:28px;padding:0;white-space:nowrap}
+.is-work .is-stages button[aria-pressed="true"]:hover{background:#183b66}
+.is-work .is-records button{grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr)}
+.is-work .is-records button>span{min-width:0}
+.is-work .crm-pill{display:inline-flex;font-size:.78rem;font-weight:650;line-height:1.3;border-radius:4px;color:#264773;background:#edf2f9;padding:.18rem .46rem}
+.is-work .crm-pill.shared{color:#165b55;background:#e1f3ef;margin-top:.4rem}
+.is-work .crm-pill.priority{color:#744207;background:#fff1d4}
+.is-work .crm-pill.done{color:#4d5766;background:#eff1f4}
+.is-work .is-detail{grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:1.1rem}
+.is-work .crm-columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:1rem;align-items:start}
+.is-work .crm-report,.is-work .crm-sidebar{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.is-work .is-person h2:focus{outline:none}
+.is-work .is-person .crm-pill{margin-left:auto;flex-shrink:0}
+.is-work .is-detail dl{grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));margin-top:1rem;padding-bottom:0;gap:1rem}
+.is-work .is-detail dd{font-size:.94rem;line-height:1.4}
+.is-work .crm-scorecard{padding:0}
+.is-work .crm-scorecard dl{margin:0 1.35rem 1.4rem;padding-top:1.1rem}
+.is-work .crm-highlight{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:1.5rem;background:#0b1d38;color:#fff}
+.is-work .crm-highlight h3,.is-work .crm-focusbox h3{font:490 clamp(1.55rem,2.45cqi,2.1rem)/1.1 StudioNews,Georgia,serif;letter-spacing:-.035em;margin:.7rem 0 .35rem}
+.is-work .crm-highlight small{color:#f1d294;font-size:.82rem}
+.is-work .crm-highlight p{color:#e8edf5}
+.is-work .crm-score{text-align:center;flex:none;line-height:1.2}
+.is-work .crm-score strong{font-size:2.8rem;font-weight:550;color:#f4d190;letter-spacing:-.055em}
+.is-work .crm-score span{font-size:.85rem}
+.is-work .crm-pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem 1.5rem;padding:1.5rem}
+.is-work .crm-pillar>div{display:flex;gap:.5rem;justify-content:space-between;font-size:.88rem;flex-wrap:wrap}
+.is-work .crm-pillar progress{margin-bottom:0}
+.is-work .crm-focusbox{background:#fffaf1;border-color:#e8d9c1}
+.is-work .crm-focusbox small,.is-work .crm-focus small{color:#77501a;font-weight:680}
+.is-work .crm-focusbox h4{margin:1.2rem 0 0;font-size:.95rem}
+.is-work .crm-focusbox ol{margin:.6rem 0 0;padding-left:1.2rem}
+.is-work .crm-focusbox li,.is-work .crm-focusbox p{font-size:.95rem;margin-bottom:.4rem;color:#3f4c60}
+@media screen{
+ .is-work .crm-answers.crm-only-focus li:not(.crm-focus){display:none}
+}
+.is-work .crm-answers ol{padding:0;list-style:none;margin:1.25rem 0 0}
+.is-work .crm-answers li{border-top:1px solid var(--is-border);padding:1rem 0;font-size:.95rem}
+.is-work .crm-answers .crm-focus{padding:1rem;background:#fffbf3;box-shadow:inset 3px 0 #ba8a3b}
+.is-work .crm-answers li:last-child{padding-bottom:.6rem}
+.is-work .crm-answers li>div{margin:.35rem 0}
+.is-work .crm-answers b{font-weight:650;color:#1b4165}
+.is-work .crm-advice blockquote{margin:1.05rem 0;padding:.15rem 0 .15rem 1rem;border-left:3px solid #b78742;font:500 1.4rem/1.27 StudioNews,Georgia,serif;letter-spacing:-.014em}
+.is-work .crm-advice p,.is-work .crm-tests p,.is-work .is-edit small{font-size:.89rem}
+.is-work .is-detail .is-tools,.is-work .crm-tests .is-tools{margin:.9rem 0}
+.is-work .crm-tests summary{font-size:.95rem}
+.is-work .crm-tests p{margin:.5rem 0}
+.is-work .crm-sidebar .is-edit{grid-template-columns:minmax(0,1fr)}
+.is-work .crm-sidebar .is-edit label{font-size:.92rem}
+.is-work .is-edit input[type="date"]{max-width:100%;min-width:0}
+.is-work .is-note,.is-work .crm-line{background:var(--is-light);margin-top:1rem;padding:1rem;border-radius:10px}
+.is-work .crm-print-only{display:none}
+@container insights (max-width:845px){
+ .is-work .crm-columns{grid-template-columns:minmax(0,1fr)}
+ .is-work .crm-columns>div.crm-report{display:contents}
+ .is-work .crm-scorecard,.is-work .crm-focusbox{order:-1}
+ .is-work .crm-sidebar{grid-row:auto}
+ .is-work .crm-answers,.is-work .crm-report>.is-caption{order:1}
+}
+@container insights (max-width:660px){
+ .is-work .is-records button{grid-template-columns:auto minmax(0,1fr)}
+ .is-work .is-records .crm-pill.shared{display:table}
+ .is-work .is-person{flex-wrap:wrap}
+ .is-work .is-detail>section>dl{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+ .is-work .is-person .crm-pill{margin-left:0}
+ .is-work .crm-highlight{flex-wrap:wrap;gap:.6rem;padding:1.2rem}
+ .is-work .crm-pillars{padding:1.1rem;gap:1rem}
+ .is-work .is-controls{grid-template-columns:1fr 1fr}
+ .is-work .is-controls>div{grid-column:1/-1}
+ .is-work .is-controls select:last-child{grid-column:auto}
+ .is-work .is-controls button.crm-refine{display:block;grid-column:1/-1}
+ .is-work .is-controls button.crm-refine[aria-expanded=false]~select{display:none}
+ .is-work .is-controls select{width:100%;max-width:100%;min-width:0}
+}
+@container insights (max-width:430px){
+ .is-work .is-controls{grid-template-columns:minmax(0,1fr)}
+ .is-work .crm-pillars{grid-template-columns:minmax(0,1fr)}
+}
+@media print{
+ @page{size:A4;margin:16mm}
+ body.studio{background:white;padding:0!important;font-size:11pt;color:#0b1933}
+ body.studio:not(:has(.crm-report))>*,
+ body.studio>#status,body.studio>#actions,body.studio #rail,body.studio #shade,body.studio #mast,body.studio dialog,
+ .is-work .is-detail>:not(.crm-columns),.is-work .crm-sidebar,.is-work .is-detail button{display:none!important}
+ body.studio #desk{margin:0!important}
+ body.studio #panel{padding:0!important;max-width:none;width:100%;margin:0}
+ body.studio #workspace,body.studio .module,.studio .is-work,.is-work .is-detail,.is-work .crm-columns,.is-work .crm-columns>div.crm-report{display:block;container:none}
+ .is-work .crm-report .is-card,.is-work .crm-report.is-card{overflow:visible;box-shadow:none;border:0;background:white;border-radius:0;margin-bottom:12pt;padding:0}
+ .is-work .crm-print-only{display:block;margin:0 0 14pt;padding-bottom:10pt;border-bottom:1px solid #b78742}
+ .is-work .crm-scorecard dl,.is-work .crm-pillars{margin:0;padding:10pt 0}
+ .is-work .crm-highlight{background:white;padding:0 0 5pt}
+ .is-work .crm-highlight *,.is-work .crm-score strong{color:#0b1933!important}
+ .is-work .crm-answers li,.is-work .crm-focusbox,.is-work .crm-pillars,.is-work .crm-report dl>div,.is-work .crm-highlight{break-inside:avoid}
+ .is-work .crm-answers li,.is-work .crm-answers li.crm-focus{padding:8pt 0;background:white;box-shadow:none}
+ .is-work .crm-focusbox li,.is-work .crm-report p,.is-work .crm-answers li{font-size:10.5pt}
+ .is-work .crm-answers li small{font-size:9.5pt}
+ .is-work h3{break-after:avoid}
+}

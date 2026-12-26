@@ -6,22 +6,9 @@ const help=document.querySelector('.assessment').dataset.phone;
 const initial=new URLSearchParams(location.search).get('path');
 const stages=RISE.PILLARS;
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const goal={
- financial:[['security','Protect my family'],['income','Manage income and spending'],['investing','Save or invest for the future'],['property','Plan around property'],['business','Manage business finances'],['legacy','Plan for retirement or legacy']],
- career:[['insurance','Become a life insurance agent'],['unit_trust','Become a unit trust consultant'],['career_change','Change careers'],['business','Build a business'],['leadership','Develop as a leader'],['income','Grow my earning skills']]
-};
-const moduleTitles={financial_investing:'Investment access',financial_business:'Business planning',career_industry:'Agency readiness',career_switch:'Career change',career_business:'Business development'};
+const {goal,moduleTitles}=RISE;
 let profile={},answers={},cursor=0,questions=[],reviewing=false,step='welcome';
-const profileQuestions=()=>{
- const list=[['goal','What would you like to work on first?',[...goal[profile.track],['other','I’m still figuring that out']]],['role','Which best describes your work today?',[
- ['employee','I’m employed'],['insurance_agent','I work in insurance'],['property_agent','I work in property sales'],['business_owner','I run a business'],['other','Another situation or prefer not to say']]]];
- if(profile.track==='financial')list.push(['dependants','Does anyone depend on your income?',[['yes','Yes'],['no','No'],['unsure','I’m not sure or prefer not to say']]]);
- else{
- if(profile.goal!=='career_change')list.push(['switchIntent','Are you considering leaving your current work?',[['yes','Yes, I’m planning a change'],['maybe','I’m exploring my options'],['no','No, or this doesn’t apply']]]);
- if(profile.goal==='unit_trust')list.push(['ageBand','Which age group are you in?',[['18_20','18 to 20'],['21_plus','21 or older'],['unknown','Another age or prefer not to say']]]);
- }
- return list.map(([id,text,choices])=>({id,text,options:choices.map(([key,label])=>({key,label})),profile:true}));
-};
+const profileQuestions=()=>RISE.profileQuestions(profile);
 const label=()=>profile.track==='financial'?'Financial health':'Career growth';
 function show(html,focus=true){
  box.innerHTML=html;
@@ -42,8 +29,7 @@ function render(){
  const context=step==='profile',list=context?profileQuestions():questions;
  const q=list[cursor];
  const value=(context?profile:answers)[q.id];
- const opts=q.options.slice();
- if(!context&&!opts.some(o=>o.score===null&&o.key!=='na'))opts.push({key:'__skip__',label:'I’m not sure'});
+ const opts=RISE.responseOptions(q);
  const part=context?'Your goal':q.module?moduleTitles[q.module]:stages[q.pillar];
  show(`<div class="question-stage">
  <div class="qmeta"><button type="button" class="back-link" data-action="back">${reviewing?'Back to review':'Back'}</button>
@@ -100,7 +86,7 @@ function saveReport(){
 function directShare(track,score){
  if(!Number.isInteger(score))return '';
  const interest=track==='career'?'Joining Balla’s team':'Financial advice';
- return `<div class="contact-form rise-request rise-share">
+ return `<details name="email-choice" class="contact-form rise-request rise-share by-email"><summary>Send my score directly on WhatsApp</summary>
  <form data-share-result autocomplete="off">
  <label>First name <span class="optional">(optional)</span><input data-first-name maxlength="50" autocomplete="given-name"></label>
  <div class="wa-preview">
@@ -112,8 +98,8 @@ function directShare(track,score){
  <button type="submit" class="btn primary">
  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.8a9 9 0 0 1-13 8.1L3 21l1.3-4.8A9 9 0 1 1 21 11.8Z"/><path d="M8.8 7.3q-2 1.2-.5 4.1 1.7 3.5 5.6 4.7 2.2.6 2.8-1.5l-2.6-1.3-.9 1a8 8 0 0 1-3.4-3.5l1-1Z"/></svg>
  Share my result on WhatsApp</button>
- <p class="wa-note">Check the draft, then tap <strong>Send</strong> in WhatsApp. Only then will Balla see your message and WhatsApp number. Your answers stay private.</p>
- </form></div>`;
+ <p class="wa-note">Check the draft, then tap <strong>Send</strong> in WhatsApp. Only then will Balla see your message and WhatsApp number. This draft doesn’t include your answers and creates no website record.</p>
+ </form></details>`;
 }
 function bindDirectShare(track,score){
  const form=box.querySelector('[data-share-result]');
@@ -148,14 +134,15 @@ function requestWhatsApp(track,score){
  const purpose=track==='career'?'Join Balla’s team':'Financial advice';
  return `<details class="contact-form rise-request by-email" name="email-choice">
  <summary>Request a WhatsApp reply</summary>
- <p>Prefer Balla to contact you first? Leave a request in his private website inbox.</p>
+ <p>I’ll receive your score. You can also include your full report below.</p>
  <div class="share-preview"><span>${purpose}</span><strong>${score} / 100</strong></div>
- <form data-wa-request data-path="${track}" data-score="${score}" autocomplete="on">
+ <form data-wa-request data-path="${track}" data-score="${score}" autocomplete="on" method="post" action="/api/whatsapp">
  <label>Your name<input name="name" required autocomplete="name" maxlength="80"></label>
  <label>WhatsApp number<input type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="012 345 6789" required maxlength="40" aria-describedby="wa-help"></label>
  <small id="wa-help">Use your Malaysian mobile number or include your country code.</small>
  <input hidden tabindex="-1" autocomplete="off" name="website" aria-hidden="true">
  <label class="consent"><input type="checkbox" autocomplete="off" name="consent" required><span>I agree that Balla DK may store my name, number, score, path and referral channel for one WhatsApp reply. He may receive an email alert about this request. No marketing.</span></label>
+ <label class="consent report-consent"><input type="checkbox" autocomplete="off" name="shareReport"><span><strong>Include my answers (optional)</strong> I agree that Balla DK may privately store and review my goal, profile answers, individual responses and full results to prepare this reply. Only Balla can open this report in Studio. It’s removed in the daily clean-up after 90 days.</span></label>
  <a class="under" href="#privacy">Contact and privacy</a>
  <button class="btn primary" type="submit">Send my request</button>
  <p role="status"></p>
@@ -170,9 +157,7 @@ function result(){
  const moreChecks=[...r.alerts.slice(1),...r.guidance];
  const focus=r.alerts.length?'Check first':!r.complete?'Partial result':r.allStrong?'Review':'Focus first';
  const source=r.priority?focus+' · '+r.priorityName:r.priorityName;
- const financePrompts={R:'If one salary stopped, which household bill would need attention first?',I:'What’s left in a month without bonus or overtime?',S:'When will you need the money, and what might get in the way?',E:'Who knows where to find your family’s important records?'};
- const careerPrompts={R:'How would you manage the bills before your first commission?',I:'What would you need to confirm before accepting the role?',S:'Which conversation will you follow up on this week?',E:'Which skill could you help a new agent practise?'};
- const askYourself=(!r.complete&&!r.alerts.length)?'Which answer would be easiest to check today?':r.allStrong?'What is worth repeating over the next three months?':(finance?financePrompts:careerPrompts)[r.priority];
+ const askYourself=RISE.reflection(profile,r);
  const cash=['resources/cash-flow','Plan my next payday'];
  const extraIncome=['resources/income-growth','Check my income target'];
  const mentor=['blog/questions-to-ask-a-financial-mentor','Prepare questions for a financial mentor'];
@@ -224,16 +209,24 @@ function result(){
  </div><div class="result-contact">
  <h2>${finance?'Shall we go through it together?':'Curious about a week at Astra?'}</h2>
  <p>${finance?'I can help you decide which part to sort out first.':'Let’s talk about training, appointments and how commission works.'}</p>
- ${request}
+ ${location.protocol==='file:'?'':'<p class="report-invite">Choose a personal reply if you’d like me to review your result. You decide whether to include your answers.</p>'}
  ${requestWhatsApp(profile.track,r.overall)}
+ ${leadForm(profile.track,'rise')}
+ ${request}
  <div class="no-score">
  <p>${request?'Prefer to chat without sharing your score?':'Send a message without your score.'}</p>
  ${r.priority&&!r.allStrong&&r.complete?`<label class="include-priority"><input type="checkbox" autocomplete="off">Include “${escape(r.priorityName)}” in my WhatsApp draft</label>`:''}
  <a class="btn secondary" data-draft href="${url(false)}" target="_blank" rel="noopener noreferrer">Open WhatsApp chat</a></div>
- ${leadForm(profile.track,'rise')}<a data-path="${profile.track}" href="${internal(profile.track)}" class="under" target="_blank" rel="noopener noreferrer">${finance?'Explore financial guidance':'Explore joining my team'}</a>
+ <a data-path="${profile.track}" href="${internal(profile.track)}" class="under" target="_blank" rel="noopener noreferrer">${finance?'Explore financial guidance':'Explore joining my team'}</a>
  </div></div>
  <p class="small">${escape(r.disclaimer)} · Method ${escape(r.version)}</p>
  <div class="actions result-actions"><button class="btn primary" data-action="save">Download my results</button><button class="btn secondary" data-action="print">Print or save PDF</button><button class="under" data-action="review">Review answers</button><button class="under" data-action="startover">Retake Scorecard</button><a class="under" href="/">Back home</a></div></div>`);
+ // Keep the report off the page markup, analytics, links and drafts.
+ // Each request reads only the choices displayed at the last review.
+ for(const sel of ['[data-wa-request]', '[data-contact][data-intent="reply"]']){
+   const form=box.querySelector(sel);
+   if(form)form.readSharedResult=()=>step==='result'?{profile,answers}:null;
+ }
  bindDirectShare(profile.track,r.overall);
  const include=box.querySelector('.include-priority input');
  if(include){
