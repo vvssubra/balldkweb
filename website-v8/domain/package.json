@@ -1,0 +1,9 @@
+{
+  "name":"balla-dk-custom-domain",
+  "type":"module",
+  "private":true,
+  "scripts":{"test":"node --test test-worker.mjs","check":"wrangler deploy --dry-run"},
+  "engines":{"node":">=24"},
+  "dependencies":{"jose":"6.3.1"},
+  "devDependencies":{"wrangler":"^4.0.0"}
+}

@@ -1,0 +1,18 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"balla-dk-staging",
+  "main":"worker.mjs",
+  "compatibility_date":"2026-02-01",
+  "workers_dev":false,
+  "preview_urls":false,
+  // Previous MYT calendar day at 08:00. Monday includes last week's summary.
+  "triggers":{"crons":["0 0 * * *"]},
+  // Bind the staging hostname only after Cloudflare Access is in place.
+  // "routes": [{"pattern":"staging.example.com","custom_domain":true}],
+  "d1_databases":[{
+    "binding":"DB",
+    "database_name":"balla-dk-staging",
+    "database_id":"REPLACE_WITH_YOUR_D1_DATABASE_ID",
+    "migrations_dir":"../drizzle"
+  }]
+}

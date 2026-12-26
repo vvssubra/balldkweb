@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1500" preserveAspectRatio="xMidYMid slice"><defs>
+<linearGradient id="sky" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#142435"/><stop offset=".34" stop-color="#4b4f51"/><stop offset=".52" stop-color="#d0a56e"/><stop offset=".7" stop-color="#424b4b"/><stop offset="1" stop-color="#061622"/></linearGradient>
+<radialGradient id="sun"><stop stop-color="#ffefbd" stop-opacity="1"/><stop offset=".3" stop-color="#ffda8e" stop-opacity=".65"/><stop offset="1" stop-color="#ecc185" stop-opacity="0"/></radialGradient>
+<linearGradient id="m1" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#4e5861"/><stop offset="1" stop-color="#233446"/></linearGradient>
+<linearGradient id="m2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#354657"/><stop offset="1" stop-color="#081b2b"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#f0ca85"/><stop offset=".6" stop-color="#ffe5a0"/><stop offset="1" stop-color="#d3a052"/></linearGradient>
+</defs>
+<rect width="900" height="1500" fill="url(#sky)"/><circle cx="610" cy="480" r="275" fill="url(#sun)"/><circle cx="620" cy="482" r="29" fill="#ffeec1" opacity=".89"/>
+<path d="M0 720L105 635 230 754 362 540 490 693 614 513 785 755 900 645V1500H0Z" fill="#526070" opacity=".7"/><path d="M345 568L362 540 397 591 373 581 364 569 351 583Z" fill="#f8e6d3" opacity=".53"/>
+<path d="M0 882L160 750 263 816 459 608 594 823 698 712 900 892V1500H0Z" fill="url(#m1)"/><path d="M419 651L459 608 493 666 461 646 449 661Z" fill="#e8e6e0" opacity=".32"/>
+<path d="M0 1010L175 888 310 1024 535 795 708 1010 900 880V1500H0Z" fill="url(#m2)"/><path d="M0 1210L168 1020 275 1114 411 943 606 1176 740 1056 900 1228V1500H0Z" fill="#112638" opacity=".95"/>
+<path d="M0 1410 110 1240 240 1330 355 1180 465 1310 590 1200 711 1310 900 1123V1500H0Z" fill="#071827"/>
+<path d="M620 505 C570 680 705 724 650 820 C603 902 470 935 530 1030 C573 1100 730 1120 664 1190 C610 1260 385 1240 433 1370 C445 1408 476 1430 500 1475" stroke="#ecbf6b" stroke-width="26" fill="none" stroke-opacity=".18" stroke-linecap="round"/>
+<path d="M620 505 C570 680 705 724 650 820 C603 902 470 935 530 1030 C573 1100 730 1120 664 1190 C610 1260 385 1240 433 1370 C445 1408 476 1430 500 1475" stroke="url(#road)" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>
+<rect width="900" height="1500" fill="#061421" opacity=".19"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 366 120" fill="none" role="img" aria-labelledby="title">
+<title id="title">Balla DK</title>
+<defs>
+ <linearGradient id="ink" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#e8b973"/><stop offset=".23" stop-color="#ffedc2"/><stop offset=".49" stop-color="#f0c686"/><stop offset=".75" stop-color="#ffe9b6"/><stop offset="1" stop-color="#ebbb70"/></linearGradient>
+</defs>
+<g transform="translate(0,10) rotate(-4 181 50)" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M14 43C-2 28 59 -2 81 11C100 22 48 47 38 47C26 47 101 34 78 59C60 79 8 90 19 72C25 62 53 61 71 67" stroke-width="2.7"/>
+ <path d="M58 20Q43 36 13 88Q24 64 40 42Q50 26 58 20Z" fill="url(#ink)" stroke-width="1.8"/>
+ <path d="M72 68Q79 65 88 57C103 41 106 48 100 52C96 43 74 68 82 70C87 72 101 55 105 51C99 62 90 78 110 62C128 47 152 10 145 11C136 10 101 68 113 70C124 73 176 9 167 10C155 12 122 70 135 70C142 70 152 54 164 50C170 48 172 51 169 53C163 46 142 69 150 71C155 72 167 59 174 51C161 73 168 75 195 56" stroke-width="2.9"/>
+ <path d="M103 52Q89 75 104 66M127 36Q97 80 120 67M147 39Q119 80 141 67M173 52Q157 76 176 67" stroke-width="3.3"/>
+ <path d="M201 41C186 26 227 9 251 13C303 21 251 85 201 76C184 73 196 60 215 61" stroke-width="3"/>
+ <path d="M237 21Q211 55 200 84Q211 64 237 21Z" fill="url(#ink)" stroke-width="2.4"/>
+ <path d="M292 16Q277 38 259 79Q277 48 292 16Z" fill="url(#ink)" stroke-width="2.6"/>
+ <path d="M346 10C328 14 280 45 273 51C297 44 310 98 351 78" stroke-width="3.3"/>
+ <path d="M335 15Q308 27 279 48M276 51C293 49 309 89 337 82" stroke-width="1.6"/>
+ <path d="M89 90Q160 76 262 88" stroke-width="1.65"/>
+</g></svg>
