@@ -18,7 +18,7 @@ test('Forwarded identity is stripped even on open paths. Admin and draft access 
    assert.equal(headers.has('oai-authenticated-user-id'),false);
    assert.equal(headers.has('cf-access-authenticated-user-email'),false);
  }
- for(const p of ['/studio','/api/studio/content','/inbox/test','/?studio=draft','/blog/?studio=draft']){
+ for(const p of ['/studio','/api/studio/content','/api/studio/posts','/api/studio/library','/api/studio/comments','/api/studio/insights/leads','/api/studio/events?guests=1','/events/test/?studio=draft','/inbox/test','/?studio=draft','/blog/?studio=draft']){
    assert.equal((await worker.fetch(req(p),env)).status,403);
    assert.equal((await worker.fetch(req(p,'malformed'),{})).status,403);
  }

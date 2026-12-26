@@ -34,16 +34,16 @@ body.studio{--ink:#0b1b34;--gold:#efd19b;--deep:#815718;--mute:#495d71;--line:#d
 .studio :focus-visible,.studio .upload:focus-within{outline:3px solid #b87718;outline-offset:3px}
 .studio .frame{width:min(90%,1260px);margin-inline:auto}
 .studio .ui-icon{fill:none;stroke:currentColor;stroke-width:1.68;stroke-linecap:round;stroke-linejoin:round;width:1.2em;height:1.2em;flex-shrink:0}
-.studio header{border-bottom:1px solid var(--line);background:white}
-.studio header .frame,.studio .s-brand,.studio header nav,.studio .lead,.studio #mast,.studio .tools,.studio footer .frame,.studio .commands,.studio .line,.studio .sessions article,.studio .photo{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.studio header .frame{min-height:74px}
+.studio #site-controls{border-bottom:1px solid var(--line);background:white}
+.studio #site-controls .frame,.studio .s-brand,.studio #site-controls nav,.studio .lead,.studio #mast,.studio .tools,.studio #actions .frame,.studio .commands,.studio .line,.studio .sessions article,.studio .photo{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.studio #site-controls .frame{min-height:74px}
 .studio .s-brand{font-size:1.48rem;font-weight:760;letter-spacing:-.055em;gap:0}
 .studio .s-brand img{margin-right:.44rem}
 .studio .s-brand span{color:#916121}
 .studio .s-brand i{background:var(--line);width:1px;height:26px;margin:0 1.12rem}
 .studio .s-brand b{font-size:1.05rem;font-weight:545;letter-spacing:-.01em}
-.studio header nav{font-size:.93rem;font-weight:565;gap:1.5rem}
-.studio header a:hover{text-decoration:underline}
+.studio #site-controls nav{font-size:.93rem;font-weight:565;gap:1.5rem}
+.studio #site-controls a:hover{text-decoration:underline}
 .studio #role,.studio .badge{font-size:.84rem;border-radius:1.2rem;background:#f5eddc;color:#784e17;padding:.33rem .8rem;font-weight:610}
 .studio #mast{padding:clamp(2rem,4vw,4rem) 0 clamp(1.8rem,3vw,2.5rem);align-items:end;border-bottom:1px solid #d3d6da}
 .studio .overline,.studio .caption small{display:block;color:var(--deep);letter-spacing:.13em;font-size:.78rem;font-weight:760;text-transform:uppercase;margin-bottom:.8rem}
@@ -122,7 +122,7 @@ body.studio{--ink:#0b1b34;--gold:#efd19b;--deep:#815718;--mute:#495d71;--line:#d
 .studio #status:empty{display:none}
 .studio #status{position:fixed;z-index:3;bottom:104px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:.76rem 1.2rem;border-radius:9px;color:white;background:#155a4d;box-shadow:0 5px 32px #06163324}
 .studio #status.error{background:#8d2a21}
-.studio footer{position:fixed;z-index:2;bottom:0;inset-inline:0;background:#fffffff7;backdrop-filter:blur(8px);box-shadow:0 -4px 28px #071a3208;border-top:1px solid var(--line);padding:1rem 0 calc(1rem + env(safe-area-inset-bottom))}
+.studio #actions{position:fixed;z-index:2;bottom:0;inset-inline:0;background:#fffffff7;backdrop-filter:blur(8px);box-shadow:0 -4px 28px #071a3208;border-top:1px solid var(--line);padding:1rem 0 calc(1rem + env(safe-area-inset-bottom))}
 .studio .audit{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 .62rem}
 .studio .dot{width:9px;height:9px;border-radius:50%;background:#17614e}
 .studio .dot.draft{background:#ab6a1e}
@@ -133,7 +133,7 @@ body.studio{--ink:#0b1b34;--gold:#efd19b;--deep:#815718;--mute:#495d71;--line:#d
 .studio dialog::backdrop{background:#071a3285}
 .studio dialog h2{font-size:2rem}
 .studio dialog p{margin-block:1rem}
-.studio dialog>div{display:flex;gap:.8rem;justify-content:end}
+.studio #confirm>div{display:flex;gap:.8rem;justify-content:end}
 @media(max-width:1140px){
  .studio .clips{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -149,7 +149,7 @@ body.studio{--ink:#0b1b34;--gold:#efd19b;--deep:#815718;--mute:#495d71;--line:#d
  .studio .s-brand i{margin-inline:.58rem}
  .studio .s-brand,.studio .s-brand b{font-size:1.12rem}
  .studio .s-brand b{font-size:.93rem}
- .studio header nav{gap:.5rem}
+ .studio #site-controls nav{gap:.5rem}
  .studio #role{display:none}
  .studio .revision{display:none}
  .studio #tabs{display:grid;grid-template-columns:1fr 1fr}
@@ -169,10 +169,10 @@ body.studio{--ink:#0b1b34;--gold:#efd19b;--deep:#815718;--mute:#495d71;--line:#d
  .studio .sessions article{align-items:start;flex-direction:column}
  .studio .commands{gap:.38rem;width:100%}
  .studio .commands :is(button,a){flex:1;font-size:.87rem;padding:.5rem .22rem;min-height:43px;text-align:center}
- .studio footer .frame{flex-direction:column;align-items:start;gap:.45rem}
+ .studio #actions .frame{flex-direction:column;align-items:start;gap:.45rem}
  .studio .audit small,.studio .audit b{font-size:.83rem}
  .studio .audit{display:flex;flex-wrap:wrap}
- .studio footer{padding-block:.6rem calc(.6rem + env(safe-area-inset-bottom))}
+ .studio #actions{padding-block:.6rem calc(.6rem + env(safe-area-inset-bottom))}
  .studio #status{bottom:132px}
  .studio .input input{line-height:1.35}
  .studio .line{flex-wrap:wrap}

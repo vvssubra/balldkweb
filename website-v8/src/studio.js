@@ -14,11 +14,12 @@
   rotate:'M4 5v6h6M4 11a8 8 0 1 1 1 6',
   check:'M4 12l5 5 11-11'
  };
- const icon=key=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${controls[key]}"/></svg>`;
+ const icon=key=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${controls[key]||window.Workbench.icons[key]||controls.check}"/></svg>`;
  const names={videos:'Video gallery',events:'Events',pages:'Pages & photos',blog:'Blog articles'};
  const descriptions={videos:'Choose which clips appear on the homepage. The first video gets the first spot on mobile.',events:'Promote a session on Home, For clients, Join my team, Calculators and Blog.',pages:'Update your website’s photos, headings and story. Preview the page before publishing.',blog:'Refresh the words and cover images of your existing articles.'};
  const status=$('#status'),panel=$('#panel');
- let state,doc,dirty=false,busy=false,tab='videos',editing=-1,group='',clips=false;
+ let state,doc,dirty=false,busy=false,tab='overview',editing=-1,group='',clips=false;
+ let extDirty=false,cleanup=null,currentParam='',epoch=0;
  const owner=()=>state.role==='owner';
  let saved;
  const take=data=>{
@@ -80,19 +81,43 @@
   $('#actions').hidden=false;
  }
  function heading(){
-  $('#role').textContent=owner()?'Owner':'Editor';
-  $('#mast').innerHTML=`<div><p class="overline">Website management</p><h1>Content <em>studio.</em></h1></div>
-  <div class="revision"><p>${state.released?'Last published':'Website'}</p><strong>${state.released?fmt(state.released):'Balla DK · Malaysia'}</strong></div>`;
-  $('#tabs').innerHTML=Object.entries(names).map(([id,label])=>
-    button('tab',icon(id)+label,'','data-tab="'+id+'"'+(tab===id?' aria-current="page"':''))).join('')+
-    (owner()?`<div class="versions"><h3>Version controls</h3>${button('discard','Discard draft','quiet',dirty||state.changed?'':'disabled')}${button('restore',icon('rotate')+'Restore previous','quiet',state.previous?'':'disabled')}</div>`:'');
-  $('#workspace').hidden=false;
+   const onSite=tab==='videos'||tab==='pages';
+   const ctx={panel,request,html,icon,report,owner:owner(),tab,go,param:currentParam,confirmAction,assets:state.assets,upload,
+     changed:state.changed,setDirty:value=>{extDirty=!!value}};
+   ctx.pickImage=()=>window.Workbench.pickImage(ctx);
+   window.Workbench.shell(ctx);
+   $('#workspace').hidden=false;
+   $('#actions').hidden=!onSite;
+   if(onSite&&owner())$('#tabs').insertAdjacentHTML('beforeend','<div class="versions"><h3>Pages & videos</h3>'+button('discard','Discard draft','quiet',dirty||state.changed?'':'disabled')+button('restore',icon('rotate')+'Restore previous','quiet',state.previous?'':'disabled')+'</div>');
+   return ctx;
+ }
+ function go(next,param='',historyMode='push'){
+   if(!window.Workbench.valid(next,owner()))next='overview';
+   const old='#'+tab+(currentParam?'/'+encodeURIComponent(currentParam):'');
+   if(dirty||extDirty){
+     if(historyMode==='pop')history.replaceState(null,'',old);
+     return confirmAction('Leave without saving?','Your last saved version will be kept. Unsaved changes here will be lost.','Leave without saving',()=>{
+       if(dirty)take(structuredClone(saved));
+       extDirty=false;go(next,param);
+     });
+   }
+   cleanup?.();cleanup=null;
+   tab=next;currentParam=param;editing=-1;group='';report();
+   const url='#'+tab+(param?'/'+encodeURIComponent(param):'');
+   if(historyMode==='push'&&location.hash!==url)history.pushState(null,'',url);
+   if(historyMode==='pop'&&location.hash!==url)history.replaceState(null,'',url);
+   render();window.scrollTo(0,0);
+ }
+ function fromHash(){
+   const [next='overview',arg='']=location.hash.slice(1).split('/');
+   let param='';try{param=decodeURIComponent(arg)}catch{}
+   go(next,param,'pop');
  }
  function photo(item,key,src,hint,canReset=false){
    return `<div class="photo">
     ${src?'<img alt="" src="'+html(src)+'">':'<div class="blank">'+icon('media')+'</div>'}
     <div><label class="button upload">${icon('media')}${src?'Change photo':'Choose photo'}<input type="file" data-upload="${html(key)}" aria-label="Upload ${html(item)}" accept="image/jpeg,image/webp,image/png"></label>
-    ${canReset?button('reset-photo','Reset','quiet','data-field="'+html(key)+'"'):''}
+    ${button('library','Browse library','','data-field="'+html(key)+'"')}${canReset?button('reset-photo','Reset','quiet','data-field="'+html(key)+'"'):''}
     <small>${hint} JPG, PNG or WebP.</small></div></div>`;
  }
  function input(key,label,value,limit=120,type='text',tip=''){
@@ -154,7 +179,16 @@
    return control+'<div class="sheet">'+edits.join('')+button('reset','Reset section to original','quiet')+'</div>';
  }
  function render(){
-   heading();
+   const ctx=heading(),runId=++epoch;
+   if(!['videos','pages'].includes(tab)){
+     panel.innerHTML='<div class="loading">Opening '+html(window.Workbench.names[tab])+'…</div>';
+     const module=({analytics:window.Insights,leads:window.Insights,blog:window.Publisher,events:window.EventDesk})[tab]||window.Workbench;
+     const area=document.createElement('div');area.className='module';panel.replaceChildren(area);
+     ctx.panel=area;
+     ctx.setDirty=value=>{if(runId===epoch)extDirty=!!value;};
+     Promise.resolve().then(()=>module.mount(ctx)).then(fn=>{if(runId===epoch)cleanup=typeof fn==='function'?fn:null;else if(typeof fn==='function')fn()}).catch(err=>{if(runId===epoch)report(err.message,true)});
+     return;
+   }
    const list=tab==='videos'||tab==='events';
    panel.innerHTML=`<div class="lead"><div><h2>${names[tab]}</h2><p>${descriptions[tab]}</p></div>
     ${list&&editing===-1?button('add',icon('add')+(tab==='videos'?'Add video':'Add event'),'save',doc[tab].length>=(tab==='videos'?12:8)?'disabled':''):''}</div>`+
@@ -197,6 +231,7 @@
    }
    if(blob?.type!=='image/webp'||blob.size>1000000)throw Error('Please use a smaller photo and a browser that can save WebP images.');
    const {src}=await request('image',{method:'POST',headers:{'Content-Type':'image/webp'},body:blob});
+   if(!key)return src;
    setPhoto(key,src);report('Photo uploaded. Check its description and save your draft.');
  }
  panel.addEventListener('change',e=>{
@@ -210,7 +245,7 @@
  });
 
  function confirmAction(title,context,label,callback){
-   const dialog=$('dialog');
+   const dialog=$('#confirm');
    $('#ask').textContent=title;$('#context').textContent=context;
    $('#accept').textContent=label;$('#accept').onclick=()=>{dialog.close();callback()};
    $('#cancel').onclick=()=>dialog.close();
@@ -225,7 +260,7 @@
  }
  document.addEventListener('click',e=>{
    const b=e.target.closest('button[data-action]');
-   if(!b||busy)return;
+   if(!b||busy||!['videos','pages'].includes(tab))return;
    const {action,field}=b.dataset,i=Number(b.dataset.index);
    const list=doc[tab];
    const refresh=()=>{mark();render()};
@@ -233,12 +268,13 @@
    if(['discard','publish','restore'].includes(action)){
      const prompts={
        discard:['Discard this draft?','The current website will stay as it is. Everyone will lose the unpublished changes.','Discard'],
-       publish:['Publish the saved draft?','All saved changes across pages, videos and events will go to the current site audience. This does not change who can open your site.','Publish'],
+       publish:['Publish the saved draft?','All saved page and video changes will go to the current site audience. This does not change who can open your site.','Publish'],
        restore:['Load the previous edition?','This replaces the whole draft, including unsaved edits. The current website will stay as it is until you publish.','Load draft']
      };
      return confirmAction(...prompts[action],()=>run(()=>apply(action)));
    }
    if(action==='discard'&&!state.changed){return confirmAction('Discard local edits?','Your work since the last save will be lost.','Discard',()=>{editing=-1;take(structuredClone(saved));render();report('Unsaved changes discarded.')});}
+   if(action==='library')return window.Workbench.pickImage({request,html,icon,upload,report,assets:state.assets}).then(src=>{if(src)setPhoto(field,src)});
    if(action==='reset-photo')return setPhoto(field,'');
    if(action==='reset')return confirmAction('Reset this section?','This restores this section’s original wording and images in your draft.','Reset',()=>{getFields().forEach(f=>delete doc.values[f.field]);refresh()});
    if(action==='remove'&&tab==='videos'&&list.length===1)return report('Keep at least one video in your gallery.',true);
@@ -256,7 +292,8 @@
    panel.scrollIntoView({block:'start',behavior:'instant'});
    if(editing>=0) panel.querySelector('input')?.focus({preventScroll:true});
  });
- window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+ window.addEventListener('beforeunload',event=>{if(dirty||extDirty){event.preventDefault();event.returnValue='';}});
  status.tabIndex=-1;
- run(async()=>{take(await request('content'));render();report()});
+ window.addEventListener('hashchange',()=>{if(state)fromHash()});
+ run(async()=>{take(await request('content'));fromHash()});
 })();

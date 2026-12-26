@@ -1,4 +1,10 @@
-# Balla DK v8 · Website and enquiries
+# Balla DK v9 · Website and enquiries
+
+## What changed in Studio
+
+The old shared editor covered fixed article text and event promotions. Studio v9 separates website drafts, individual article editions and event bookings. The owner can publish a post without publishing a colleague’s other work. The dashboard connects real requests and opt-in traffic to the content team’s review queues. [Studio](STUDIO.md) links to operating guides and a comparison of publishing, analytics and event workflows.
+
+Publishing a post updates the server-rendered article, feed and sitemap. Uploads stay private until referenced by a published edition. Guests can register on a dedicated event page. Staff can review pending blog comments and prepare draft replies. Only the owner can publish replies or access leads and guest details. Campaign links do not post to external accounts. No new sender or automatic event mailer has been enabled.
 
 ## Visitor journeys
 
@@ -37,7 +43,7 @@ Method 2.1 scores 15 core questions. Follow-ups may change the recommended first
 
 ## Hosting
 
-Bind D1 as `DB` and apply migrations 0000 through 0004 in order. The Worker checks verified owner email against `INBOX_OWNER`. See [custom domain deployment](domain/README.md) before exposing a server. The loopback server uses synthetic identity and disposable data. Keep it local. Public source contains the client-side scoring rules. Keep production credentials, role lists and database contents private.
+Bind D1 as `DB` and apply migrations 0000 through 0008 in order. The Worker checks verified owner email against `INBOX_OWNER`. See [custom domain deployment](domain/README.md) before exposing a server. The loopback server uses synthetic identity and disposable data. Keep it local. Public source contains the client-side scoring rules. Keep production credentials, role lists and database contents private.
 
 ## Campaigns and extensions
 

@@ -1,27 +1,23 @@
 import {createServer} from 'node:http';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 const port=Number(process.argv[2]||8786);
 const origin='http://127.0.0.1:'+port;
 const db=new DatabaseSync(':memory:');
-db.exec(readFileSync('drizzle/0000_enquiries.sql','utf8'));
-db.exec(readFileSync('drizzle/0001_resource.sql','utf8'));
-db.exec(readFileSync('drizzle/0002_whatsapp.sql','utf8'));
-db.exec(readFileSync('drizzle/0003_studio.sql','utf8'));
-db.exec(readFileSync('drizzle/0004_email.sql','utf8'));
+for(const file of readdirSync("drizzle").filter(s=>s.endsWith(".sql")).sort())db.exec(readFileSync("drizzle/"+file,"utf8"));
 // Loopback only. A synthetic owner and disposable SQLite data exercise the private view.
 const env={
  INBOX_OWNER:'preview@example.invalid',
- DB:{prepare(sql){
+ DB:{async batch(items){return Promise.all(items.map(x=>x.all()))},prepare(sql){
   const statement=db.prepare(sql);
-  return {bind:(...values)=>{
+  const bind=(...values)=>{
    const params=values.map(v=>v instanceof ArrayBuffer?new Uint8Array(v):v);
    return {
     run:()=>{const m=statement.run(...params);return {success:true,meta:{changes:m.changes,last_row_id:m.lastInsertRowid}}},
     first:()=>statement.get(...params),
     all:()=>({success:true,results:statement.all(...params)})
    };
-  }};
+  };return {bind,...bind()};
  }}
 };
 let code,handler;

@@ -1,0 +1,16 @@
+.bdk-measure-privacy{appearance:none;background:none;border:0;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.2em;font:inherit;color:inherit;padding:0;min-height:2.2rem;cursor:pointer}
+#bdk-measure[hidden]{display:none}
+#bdk-measure{background:#fff;border:1px solid #d0d6df;color:#0b1c36;border-radius:.85rem;padding:1.15rem 1.35rem;position:fixed;z-index:40;box-shadow:0 .5rem 2.6rem #091e3b25;inset:auto max(.75rem,env(safe-area-inset-right)) max(.85rem,env(safe-area-inset-bottom)) auto;width:min(24.5rem,calc(100% - 1.5rem));max-height:55dvh;overflow:auto;line-height:1.4;box-sizing:border-box}
+#bdk-measure b{color:#0b1c36;font-size:1.06rem;font-weight:680}
+#bdk-measure p{font-size:.91rem;line-height:1.48;color:#455b76;margin:.4rem 0 1rem}
+#bdk-measure div+div{display:flex;gap:.6rem}
+#bdk-measure button{flex:1 1 auto;background:#fff;color:#0b1c36;border:1px solid #c7d0dc;border-radius:.5rem;font:inherit;font-size:.89rem;font-weight:650;padding:.5rem .32rem;min-height:42px;cursor:pointer}
+#bdk-measure button+button{background:#0b1c36;color:white;border-color:#0b1c36}
+#bdk-measure button:hover{border-color:#bd8f48;box-shadow:inset 0 0 0 1px #bd8f48}
+@media print{#bdk-measure,.bdk-measure-privacy{display:none!important}}
+
+@media(max-width:640px){
+ #bdk-measure{max-width:100%;bottom:0;left:0;right:0;width:100%;padding:.75rem 1rem max(.7rem,env(safe-area-inset-bottom));border-radius:.7rem .7rem 0 0;border-width:1px 0 0}
+ #bdk-measure b{display:none}
+ #bdk-measure p{margin:0 0 .56rem;font-size:.88rem;line-height:1.4}
+}

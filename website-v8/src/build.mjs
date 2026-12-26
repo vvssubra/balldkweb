@@ -45,7 +45,7 @@ ${pages.map(([p])=>`<url><loc>${origin}${p}</loc></url>`).join('\n')}
 </urlset>`);
 save('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /inbox/\nDisallow: /studio/\nSitemap: ${origin}/sitemap.xml\n`);
 save('mark.svg',monogram.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor','#0b1933'));
-for (const file of ['assets','studio.css','studio.js','gallery.js','gallery.css','app.js','styles.css','bookmarks.js','score-engine.js','assessment.js','identity.css','calculators.js','calculators.css']) cpSync('src/'+file,join(root,file),{recursive:true});
+for (const file of ['assets','studio.css','workbench.css','workbench.js','discussion.js','discussion.css','eventdesk.js','eventdesk.css','publisher.js','publisher.css','insights.js','insights.css','measure.js','measure.css','studio.js','gallery.js','gallery.css','app.js','styles.css','bookmarks.js','score-engine.js','assessment.js','identity.css','calculators.js','calculators.css']) cpSync('src/'+file,join(root,file),{recursive:true});
 const paths = new Set(pages.map(([p])=>p));
 for (const [url] of pages){
  const html=readFileSync(join(root,url,'index.html'),'utf8');

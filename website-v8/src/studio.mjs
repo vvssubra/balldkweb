@@ -73,7 +73,7 @@ function studioCatalog(published){
  }
  const clips=[...(published['/']?.[1]||'').matchAll(/class="watch-clip" href="([^"]+)"[^]*?<img [^>]+src="([^"]+)"[^]*?class="watch-duration">([^<]+)<[^]*?class="watch-topic">([^<]+)<[^]*?class="watch-title">([^<]+)</g)]
  .map(([,url,image,duration,topic,title])=>({url,image,duration,topic:studioPlain(topic),title:studioPlain(title)}));
- return {fields,clips};
+ return {fields,clips,assets:Object.keys(published).filter(path=>/^\/assets\/[a-zA-Z0-9\/_-]+\.(jpg|webp|png)$/.test(path))};
 }
 function studioVideo(link){
  const yt=link.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:shorts\/|watch\?v=)|youtu\.be\/)([\w-]{11})(?:[?&#][^\s]*)?$/);
@@ -93,6 +93,7 @@ function studioCheck(raw,catalog){
  };
  const ids=new Set();
  const media=src=>{
+   if(catalog.assets.includes(src))return src;
    required(typeof src==='string'&&studioAsset.test(src),'Choose an uploaded image.');
    ids.add(src);
    return src;
@@ -242,16 +243,21 @@ async function studioBody(request,limit){
 const studioShell=`<!doctype html><html lang="en-MY"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio · Balla DK</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/studio.css">
-<script src="/studio.js" defer></script></head><body class="studio">
-<header><div class="frame"><div class="s-brand"><img src="/mark.svg" alt="" width="45">Balla<span>DK</span><i></i><b>Studio</b></div>
-<nav aria-label="Website"><a href="/" target="_blank" rel="noopener">View website</a><span id="role">Private</span></nav></div></header>
-<main class="frame"><div id="status" role="status">Loading your workspace…</div><noscript>Please enable JavaScript to manage your site.</noscript>
-<div id="workspace" hidden><div id="mast"></div><div class="layout"><nav id="tabs" aria-label="Manage my site"></nav><section id="panel"></section></div></div>
-</main><footer id="actions" hidden></footer>
-<dialog><h2 id="ask"></h2><p id="context"></p><div><button id="cancel">Cancel</button><button class="primary" id="accept">Continue</button></div></dialog>
+<link rel="stylesheet" href="/workbench.css"><link rel="stylesheet" href="/publisher.css"><link rel="stylesheet" href="/eventdesk.css"><link rel="stylesheet" href="/insights.css">
+<script src="/publisher.js" defer></script><script src="/eventdesk.js" defer></script><script src="/insights.js" defer></script>
+<script src="/workbench.js" defer></script><script src="/studio.js" defer></script></head><body class="studio">
+<div id="status" role="status">Loading your workspace…</div><noscript>Please enable JavaScript to manage your site.</noscript>
+<div id="workspace" hidden>
+<aside id="rail"><a class="brandlock" href="#overview"><img src="/mark.svg" alt="" width="44">Balla<span>DK</span><small>Studio</small></a>
+<nav id="tabs" aria-label="Manage website"></nav><div id="profile"></div></aside>
+<button id="shade" aria-label="Close menu" hidden></button>
+<div id="desk"><div id="mast"></div><main id="panel" tabindex="-1"></main></div></div>
+<footer id="actions" hidden></footer>
+<dialog id="confirm"><h2 id="ask"></h2><p id="context"></p><div><button id="cancel">Cancel</button><button class="primary" id="accept">Continue</button></div></dialog>
+<dialog id="picker" aria-label="Choose a photo"></dialog><dialog id="command" aria-label="Find in Studio"></dialog>
 </body></html>`;
 
-export async function studio(request,env,published){
+export async function studio(request,env,published,publicImage=async()=>false){
  const url=new URL(request.url),path=url.pathname;
  const api=path.startsWith('/api/studio/');
  const media=studioAsset.test(path);
@@ -265,7 +271,7 @@ export async function studio(request,env,published){
      'Content-Type':mime,'Cache-Control':'private, no-store','X-Robots-Tag':'noindex,nofollow',
      'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
      'Cross-Origin-Resource-Policy':'same-origin',
-     'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' blob:; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+     'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
    }});
  const fail=(msg,status=400)=>respond({error:msg},status);
  const denied=()=>fail('Studio access requires a signed-in owner or editor.',403);
@@ -278,7 +284,7 @@ export async function studio(request,env,published){
        const active=await db.prepare('SELECT live FROM studio_content WHERE id=1').bind().first();
        const {values={},videos=[],events=[]}=JSON.parse(active?.live||'{}');
        if(!Object.values(values).some(v=>v?.src===path)&&!videos.some(v=>v.image===path)&&
-          !events.some(e=>e.image===path&&studioVisibleEvent(e,Date.now())))return fail('Photo unavailable.',404);
+          !events.some(e=>e.image===path&&studioVisibleEvent(e,Date.now()))&&!await publicImage(path))return fail('Photo unavailable.',404);
      }
      const row=await db.prepare('SELECT image FROM studio_images WHERE src=?').bind(path).first();
      return row?respond(new Uint8Array(row.image),200,'image/webp'):fail('Photo unavailable.',404);
@@ -297,6 +303,19 @@ export async function studio(request,env,published){
        if(!saved.success||saved.meta?.changes!==1)return fail('Photo library full. Contact the owner.',409);
        return respond({src},201);
      }
+   }
+   if(path==='/api/studio/library'){
+      if(read){
+        const rows=await db.prepare('SELECT src,caption,favourite,created_at,length(image) AS bytes FROM studio_images ORDER BY created_at DESC,src ASC LIMIT 256').bind().all();
+        return respond({items:rows.results});
+      }
+      if(request.headers.get('content-type')!=='application/json')return fail('Use the photo library.',415);
+      let input;
+      try{const data=await studioBody(request,1500);input=JSON.parse(new TextDecoder().decode(data));}catch{return fail('Invalid media details.')}
+      const {src,caption,favourite}=input||{};
+      if(!studioAsset.test(src)||typeof caption!=='string'||caption.length>120||/[\p{Cc}\p{Cf}]/u.test(caption)||typeof favourite!=='boolean')return fail('Check the photo title.');
+      const result=await db.prepare('UPDATE studio_images SET caption=?,favourite=? WHERE src=?').bind(caption.trim(),favourite?1:0,src).run();
+      return result.meta?.changes?respond({ok:true}):fail('File unavailable.',404);
    }
    const record=async()=>await db.prepare('SELECT * FROM studio_content WHERE id=1').bind().first()||{revision:0,draft:'{}',live:'{}'};
    const row=await record();
@@ -333,4 +352,3 @@ export async function studio(request,env,published){
    return session(await record());
  }catch{return fail('The studio is unavailable. Please try again.',503)}
 }
-
