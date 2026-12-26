@@ -1,0 +1,20 @@
+.talkback{max-width:740px;margin:0 auto;padding:1rem 0 4rem;border-top:1px solid #d7dce1;color:#0c1c36}
+.talkback .social-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.talkback .social-row>a,.talkback button{background:#fff;border:1px solid #c6cdd7;color:#152f4e;border-radius:8px;min-height:42px;font-size:.94rem;font-weight:630;padding:.6rem .9rem;text-decoration:none;cursor:pointer}
+.talkback :is(a,button):hover{background:#f6eddd}
+.talkback h2{margin:2.2rem 0 1rem;font-size:clamp(2rem,3.8vw,2.8rem)}
+.talkback article{border-top:1px solid #dee1e4;padding:1.2rem 0;overflow-wrap:anywhere}
+.talkback time{font-size:.875rem;margin-left:1rem;color:#536378}
+.talkback article div{margin:.85rem 0 0;padding:.75rem 1rem;border-left:2px solid #bc9551;background:#fbf8f2}
+.talkback p,.talkback label{font-size:1rem;line-height:1.55}
+.talkback details{margin-top:1.25rem;border-block:1px solid #d6dce2}
+.talkback summary{cursor:pointer;padding:1rem 0;font-weight:670;display:flex;justify-content:space-between}
+.talkback summary:after{content:"+";font-size:1.45rem;line-height:1}.talkback details[open] summary:after{content:"−"}
+.talkback form{display:grid;gap:1rem;padding:.5rem 0 1.5rem}
+.talkback form label{font-weight:590}
+.talkback input:not([type=checkbox]),.talkback textarea{font:inherit;display:block;box-sizing:border-box;width:100%;border:1px solid #b4bdcc;margin-top:.4rem;padding:.65rem;background:#fff;border-radius:7px;font-weight:425;color:inherit}
+.talkback input[type=checkbox]{width:19px;height:19px;accent-color:#0c1e3a;vertical-align:middle;margin-right:.6rem}
+.talkback form button{justify-self:start;background:#0c1e3a;color:white;padding:.8rem 1.25rem}
+.talkback form button:hover{background:#233958}.talkback [hidden]{display:none!important}
+.talkback [role=status]{color:#226154}.talkback .share-message:empty{display:none}
+.talkback .load-comments{margin-top:.6rem}
