@@ -30,6 +30,20 @@ test('Verified identity still needs the application role',async()=>{
  assert.equal((await mock.fetch(req('/studio/','outside@example.invalid'),env)).status,403);
  assert.equal((await mock.fetch(req('/inbox/','editor@example.invalid'),{...env,CMS_EDITORS:'editor@example.invalid'})).status,403);
 });
+test('Inbox staff reach the inbox only, even if also listed as an editor',async()=>{
+ const mock=adapter(app,async token=>({id:'user',email:token}));
+ const staff='staff@example.invalid';
+ const DB={prepare:()=>({bind:()=>({all:async()=>({success:true,results:[]})})})};
+ for(const extra of [{},{CMS_EDITORS:staff}]){
+   const own={...env,...extra,DB,INBOX_STAFF:staff};
+   assert.equal((await mock.fetch(req('/inbox/',staff),own)).status,200);
+   assert.equal((await mock.fetch(req('/inbox/',env.INBOX_OWNER),own)).status,200);
+   assert.equal((await mock.fetch(req('/studio/',env.INBOX_OWNER),own)).status,200);
+   for(const p of ['/studio','/studio/','/api/studio/content','/api/studio/posts','/api/studio/library','/api/studio/comments','/api/studio/insights','/api/studio/insights/leads','/api/studio/events?guests=1','/?studio=draft','/blog/?studio=draft'])
+     assert.equal((await mock.fetch(req(p,staff),own)).status,403,p);
+   assert.equal((await worker.fetch(req('/inbox/',staff),own)).status,403);
+ }
+});
 test('Local issuer fixture enforces issuer, algorithm, audience, expiry and user claims',async()=>{
  const {privateKey,publicKey}=await generateKeyPair('RS256');
  const ok={iss:'https://'+env.ACCESS_TEAM_HOST,aud:env.ACCESS_AUD,sub:'subject',email:env.INBOX_OWNER,exp:Math.floor(Date.now()/1000)+90};

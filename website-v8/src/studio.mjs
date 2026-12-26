@@ -1,3 +1,4 @@
+import {inboxStaff} from './inbox.mjs';
 // Content Studio. Only application-owned markup is editable. Visitor data is never queried.
 const studioEscape = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const studioPlain = s => s.replace(/<[^>]*>/g,'').replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
@@ -7,6 +8,7 @@ function studioRole(request,env){
  const email=request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
  if (!id || id.includes(',') || !email || !/^[^,@\s]+@[^,@\s]+$/.test(email)) return '';
  if (email===env.INBOX_OWNER?.trim().toLowerCase()) return 'owner';
+ if (inboxStaff(env,email)) return '';
  return String(env.CMS_EDITORS||'').toLowerCase().split(',').some(e=>e.trim()===email)?'editor':'';
 }
 
