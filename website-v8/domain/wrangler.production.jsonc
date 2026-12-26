@@ -1,0 +1,18 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"balla-dk-production",
+  "account_id":"a82073532781fd30ab75908de3310ec6",
+  "main":"worker.mjs",
+  "compatibility_date":"2026-02-01",
+  "workers_dev":false,
+  "preview_urls":false,
+  "observability":{"enabled":true},
+  // Previous MYT calendar day at 08:00. Monday includes last week's summary.
+  "triggers":{"crons":["0 0 * * *"]},
+  "d1_databases":[{
+    "binding":"DB",
+    "database_name":"balla-dk-production",
+    "database_id":"87da1d6a-14ae-4cfe-a00a-5536877cd387",
+    "migrations_dir":"../drizzle"
+  }]
+}
