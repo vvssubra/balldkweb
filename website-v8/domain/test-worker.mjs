@@ -30,19 +30,21 @@ test('Verified identity still needs the application role',async()=>{
  assert.equal((await mock.fetch(req('/studio/','outside@example.invalid'),env)).status,403);
  assert.equal((await mock.fetch(req('/inbox/','editor@example.invalid'),{...env,CMS_EDITORS:'editor@example.invalid'})).status,403);
 });
-test('Inbox staff reach the inbox only, even if also listed as an editor',async()=>{
+test('Inbox staff need a separate editor listing for Studio, and neither grants lead access',async()=>{
  const mock=adapter(app,async token=>({id:'user',email:token}));
  const staff='staff@example.invalid';
  const DB={prepare:()=>({bind:()=>({all:async()=>({success:true,results:[]})})})};
- for(const extra of [{},{CMS_EDITORS:staff}]){
-   const own={...env,...extra,DB,INBOX_STAFF:staff};
+ const inboxOnly={...env,DB,INBOX_STAFF:staff},both={...inboxOnly,CMS_EDITORS:staff};
+ for(const own of [inboxOnly,both]){
    assert.equal((await mock.fetch(req('/inbox/',staff),own)).status,200);
    assert.equal((await mock.fetch(req('/inbox/',env.INBOX_OWNER),own)).status,200);
    assert.equal((await mock.fetch(req('/studio/',env.INBOX_OWNER),own)).status,200);
-   for(const p of ['/studio','/studio/','/api/studio/content','/api/studio/posts','/api/studio/library','/api/studio/comments','/api/studio/insights','/api/studio/insights/leads','/api/studio/events?guests=1','/?studio=draft','/blog/?studio=draft'])
-     assert.equal((await mock.fetch(req(p,staff),own)).status,403,p);
+   assert.equal((await mock.fetch(req('/api/studio/insights/leads',staff),own)).status,403);
    assert.equal((await worker.fetch(req('/inbox/',staff),own)).status,403);
  }
+ for(const p of ['/studio','/studio/','/api/studio/content','/api/studio/posts','/api/studio/library','/api/studio/comments','/api/studio/insights','/api/studio/events?guests=1','/?studio=draft','/blog/?studio=draft'])
+   assert.equal((await mock.fetch(req(p,staff),inboxOnly)).status,403,p);
+ assert.equal((await mock.fetch(req('/studio/',staff),both)).status,200);
 });
 test('Local issuer fixture enforces issuer, algorithm, audience, expiry and user claims',async()=>{
  const {privateKey,publicKey}=await generateKeyPair('RS256');

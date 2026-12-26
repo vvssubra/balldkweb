@@ -249,6 +249,9 @@ test('Inbox staff can read and mark replied, but owner actions and Studio links 
   privateResponse(await post(env,'id=1',{...as,Origin:'https://other.invalid'}),403);
   privateResponse(await post(env,'id=1',as),303);
   privateResponse(await visit(env,'',{headers:{[email]:'second@example.invalid'}}),200);
+  const both=await (await visit({...env,CMS_EDITORS:'staff@example.invalid'},'',{headers:as})).text();
+  assert.match(both,/href="\/studio\/"/);
+  assert.doesNotMatch(both,/studio\/#leads|Test my notifications/);
   const dryRun=await inbox(new Request(origin+'/inbox/test',{method:'POST',body:'test=career',headers:{
     [id]:'test-user',...as,Origin:origin,'Content-Type':'application/x-www-form-urlencoded'}}),env);
   privateResponse(dryRun,403);
