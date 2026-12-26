@@ -1,16 +1,17 @@
-import {inboxStaff} from './inbox.mjs';
 // Content Studio. Only application-owned markup is editable. Visitor data is never queried.
 const studioEscape = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const studioPlain = s => s.replace(/<[^>]*>/g,'').replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
 const studioAsset = /^\/media\/[0-9a-f-]{36}\.webp$/;
-function studioRole(request,env){
+export function studioRole(request,env){
  const id=request.headers.get('oai-authenticated-user-id')?.trim();
  const email=request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
  if (!id || id.includes(',') || !email || !/^[^,@\s]+@[^,@\s]+$/.test(email)) return '';
  if (email===env.INBOX_OWNER?.trim().toLowerCase()) return 'owner';
- if (inboxStaff(env,email)) return '';
- return String(env.CMS_EDITORS||'').toLowerCase().split(',').some(e=>e.trim()===email)?'editor':'';
+ const listed=list=>String(list||'').toLowerCase().split(',').some(e=>e.trim()===email);
+ // Publishers release content. Leads and guest lists stay with the owner.
+ return listed(env.CMS_PUBLISHERS)?'publisher':listed(env.CMS_EDITORS)?'editor':'';
 }
+export function canPublish(role){return role==='owner'||role==='publisher'}
 
 // Each pattern addresses one specific area in the static template, before any editor text is inserted.
 function studioPage(path,html,c={},fields=[]){
@@ -276,7 +277,7 @@ export async function studio(request,env,published,publicImage=async()=>false){
      'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
    }});
  const fail=(msg,status=400)=>respond({error:msg},status);
- const denied=()=>fail('Studio access requires a signed-in owner or editor.',403);
+ const denied=()=>fail('Studio access requires a signed-in owner, publisher or editor.',403);
  if(!role&&!media)return denied();
  if(!read&&(!api||request.method!=='POST'))return fail('Method not allowed.',405);
  const db=env.DB;
@@ -333,7 +334,7 @@ export async function studio(request,env,published,publicImage=async()=>false){
    let action,revision,content;
    try{({action,revision,content}=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(raw)))}catch{return fail('Check your changes.');}
    if(!Number.isInteger(revision)||revision!==row.revision)return fail('Another editor has saved a change. Reload before editing again.',409);
-   if(role!=='owner'&&action!=='save')return denied();
+   if(!canPublish(role)&&action!=='save')return denied();
    let update;
    if(action==='save'){
      let checked;

@@ -20,15 +20,15 @@ For a story about *Gaji masuk, duit pergi mana?*, choose **Cash flow check** as 
 
 ## Publishing permissions
 
-| Capability | Marketing editor | Owner |
-| --- | --- | --- |
-| View aggregate traffic, prepare links and see event totals | Yes | Yes |
-| Upload photos, draft articles, website changes and events, preview | Yes | Yes |
-| Review comments and suggest replies | Yes | Yes |
-| Publish, schedule, withdraw, restore or approve replies | No | Yes |
-| Access personal requests, follow-up notes and named attendees | No | Yes |
+| Capability | Marketing editor | Publisher | Owner |
+| --- | --- | --- | --- |
+| View aggregate traffic, prepare links and see event totals | Yes | Yes | Yes |
+| Upload photos, draft articles, website changes and events, preview | Yes | Yes | Yes |
+| Review comments and suggest replies | Yes | Yes | Yes |
+| Publish, schedule, withdraw, restore or approve replies | No | Yes | Yes |
+| Access personal requests, follow-up notes and named attendees | No | No | Yes |
 
-For sharing the review website, give named colleagues access to the private site first, then configure their verified addresses in the server-side `CMS_EDITORS` allowlist. Keep `INBOX_OWNER` separate: it holds one address with full access. To let someone read the inbox and mark requests replied without any Studio access, add their address to the comma-separated `INBOX_STAFF` list. An address in both lists is refused by Studio. For a separate domain, follow [Subra’s staging guide](domain/README.md). Use named sign-ins and remove access when someone leaves. Never paste keys, access tokens or visitor exports into GitHub.
+For sharing the review website, give named colleagues access to the private site first, then configure their verified addresses in the server-side `CMS_EDITORS` allowlist. Keep `INBOX_OWNER` separate: it holds one address with full access. To let someone read the inbox and mark requests replied without any Studio access, add their address to the comma-separated `INBOX_STAFF` list. Add the same address to `CMS_EDITORS` as well if they should also draft content. Neither list allows publishing. To let someone publish, use the comma-separated `CMS_PUBLISHERS` list instead of `CMS_EDITORS`. For a separate domain, follow [Subra’s staging guide](domain/README.md). Use named sign-ins and remove access when someone leaves. Never paste keys, access tokens or visitor exports into GitHub.
 
 ## Website pages and the photo library
 

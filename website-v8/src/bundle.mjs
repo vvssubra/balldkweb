@@ -15,7 +15,7 @@ mkdirSync('dist/server',{recursive:true});
 mkdirSync('dist/.openai',{recursive:true});
 if(existsSync('.openai/hosting.json'))copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 const parts=['enquiries','whatsapp','inbox','studio','digest','publisher','eventdesk','insights','discussion'].map(name=>
- readFileSync('src/'+name+'.mjs','utf8').replace(/^import \{(?:guideText|whatsappSender|inboxStaff|sendBallaEmail,emailOrigin|ownerMail)\} from '\.\/(?:enquiries|whatsapp|inbox)\.mjs';$/gm,'').replace(/^export (?=(?:async )?function )/gm,''));
+ readFileSync('src/'+name+'.mjs','utf8').replace(/^import \{(?:guideText|whatsappSender|studioRole|canPublish|sendBallaEmail,emailOrigin|ownerMail)\} from '\.\/(?:enquiries|whatsapp|studio)\.mjs';$/gm,'').replace(/^export (?=(?:async )?function )/gm,''));
 const worker=parts.join('\n')+
   '\nconst published='+JSON.stringify(files)+';\n'+readFileSync('src/worker.mjs','utf8');
 writeFileSync('dist/server/index.js',worker);

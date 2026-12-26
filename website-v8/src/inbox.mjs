@@ -1,8 +1,9 @@
 import {ownerMail} from './enquiries.mjs';
 import {whatsappSender} from './whatsapp.mjs';
 import {guideText} from './enquiries.mjs';
-// Optional comma-separated addresses with inbox access only. They never receive a Studio role.
-export function inboxStaff(env, email) {
+import {studioRole} from './studio.mjs';
+// Optional comma-separated addresses with inbox access. Studio access is granted separately through CMS_EDITORS.
+function inboxStaff(env, email) {
   return !!email && String(env?.INBOX_STAFF || '').toLowerCase().split(',').some(entry => entry.trim() === email);
 }
 // Private Worker route only. Sites supplies both identity headers at the trusted edge.
@@ -179,7 +180,7 @@ export async function inbox(request, env) {
     </head><body class="private"><main class="wrap pad">
     <p class="eyebrow">Balla DK · Private</p><h1>Contact requests</h1>
     <p>${guideList?'These visitors asked for a single checklist only. Check for withdrawals first. Never use this list for a sales follow-up.':testing?'These two fictional requests tested your lead capture. They are excluded from your working lists.':'Each person agreed to one reply on their chosen channel. Check for withdrawals first. After replying, select “Mark replied”. WhatsApp scores are self-reported.'} All times are Malaysian time.</p>
-    <div class="service-state"><span>Callbacks · ${mailReady?'Email alerts':waReady?'WhatsApp alerts':'Inbox only'}</span><span>Checklists · ${emailReady?'Configured':'Manual'}</span><span>Owner emails · ${mailReady?'Configured':'Off'}</span>${isOwner?'<a class="under" href="/studio/">Content studio</a><a class="under" href="/studio/#leads">Lead dashboard</a>':''}</div>
+    <div class="service-state"><span>Callbacks · ${mailReady?'Email alerts':waReady?'WhatsApp alerts':'Inbox only'}</span><span>Checklists · ${emailReady?'Configured':'Manual'}</span><span>Owner emails · ${mailReady?'Configured':'Off'}</span>${studioRole(request,env)?'<a class="under" href="/studio/">Content studio</a>':''}${isOwner?'<a class="under" href="/studio/#leads">Lead dashboard</a>':''}</div>
     <nav aria-label="Inbox filters">${tabs}</nav>
     ${cards || '<p>No requests here.</p>'}
     <div class="actions">

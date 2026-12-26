@@ -77,7 +77,7 @@ function collect(root){
 }
 const status=p=>p.scheduled?'Scheduled':p.changed?'Draft':p.live?'Published':'Offline';
 function mount(ctx){
- const {panel,request,html:esc,owner,pickImage,report,icon}=ctx;
+ const {panel,request,html:esc,publishes,pickImage,report,icon}=ctx;
  const root=document.createElement('div');root.className='pub';panel.replaceChildren(root);
  const find=s=>root.querySelector(s);
  let dead=false,dirty=false,busy=false,session;
@@ -155,13 +155,13 @@ function mount(ctx){
      const ready=saved&&!dirty;
      const preview=ready?'<a href="'+sitePath(savedSlug)+'?studio=draft" class="button" target="_blank" rel="noopener">'+icon('preview')+'Preview</a>':'';
      find('.pub-cmd').innerHTML='<small role="status">'+(dirty?'Unsaved edits':session.scheduled?'Scheduled':session.changed?'Draft saved':session.live?'Published':'Draft')+'</small>'+preview+
-       btn('save','Save draft','save')+(owner?btn('publish','Publish','primary'):'');
+       btn('save','Save draft','save')+(publishes?btn('publish','Publish','primary'):'');
      find('[data-pub="save"]').disabled=!dirty;
-     if(owner)find('[data-pub="publish"]').disabled=!ready||!session.revision||(!session.changed&&session.live&&!session.scheduled);
+     if(publishes)find('[data-pub="publish"]').disabled=!ready||!session.revision||(!session.changed&&session.live&&!session.scheduled);
    }
    function release(){
      const stamp=session.scheduled?'<p>Scheduled for '+myDate(session.scheduled)+'. Later edits stay in draft until rescheduled.</p>':'';
-     find('.pub-publish').innerHTML='<h3>Publication</h3>'+stamp+(owner?
+     find('.pub-publish').innerHTML='<h3>Publication</h3>'+stamp+(publishes?
        '<label class="pub-field"><span>Publish at · Malaysia time</span><input type="datetime-local" id="pub-time"></label>'+
        btn('schedule',session.scheduled?'Replace schedule':'Schedule article')+
        (session.scheduled?btn('cancel','Cancel schedule','quiet'):'')+(session.previous?btn('restore','Restore previous draft','quiet'):'')+
@@ -278,7 +278,7 @@ function mount(ctx){
        return;
      }
      if(action==='save')return await submit('save');
-     if(!action||!owner)return;
+     if(!action||!publishes)return;
      if(dirty)return report('Save your changes first.',true);
      if(!session.revision&&action==='unpublish'){
        await submit('save');

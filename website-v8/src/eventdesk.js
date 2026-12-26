@@ -13,7 +13,7 @@ const formats=['Workshop','Webinar','Career preview','Seminar','Training','Meet-
 const type={confirmed:'Confirmed',checked:'Checked in',waitlist:'Waiting list',cancelled:'Cancelled'};
 const badge=t=>'<span class="ev-tag ev-tag-'+t.toLowerCase().replaceAll(' ','-')+'">'+t+'</span>';
 window.EventDesk={async mount(ctx){
- const {panel,request,html:h,report,icon,owner,pickImage,param,setDirty}=ctx;
+ const {panel,request,html:h,report,icon,owner,publishes,pickImage,param,setDirty}=ctx;
  const root=document.createElement('div');
  root.className='ev-manage';panel.replaceChildren(root);
  const $=key=>root.querySelector(key);
@@ -66,12 +66,12 @@ window.EventDesk={async mount(ctx){
  }
  function toolbar(){
    const clean=row&&!dirty;
-   const pub=clean&&owner&&JSON.stringify(row.live)!==JSON.stringify(model)&&date(model.start)>Date.now();
+   const pub=clean&&publishes&&JSON.stringify(row.live)!==JSON.stringify(model)&&date(model.start)>Date.now();
    return '<span>'+(dirty?'Unsaved changes':row?current(row)+(row.live&&JSON.stringify(row.live)!==JSON.stringify(model)?' · Draft saved':''):'New event')+'</span><div class="ev-row">'+
     (clean?link(path(row)+'?studio=draft',icon('preview')+'Preview'):'')+
     btn('save','Save draft','save',dirty?'':'disabled')+
     (pub?btn('publish',date(model.show)>Date.now()?'Schedule event':'Publish event','primary'):'')+
-    (clean&&owner&&row.live?btn('unpublish','Unpublish','danger'):'')+'</div>';
+    (clean&&publishes&&row.live?btn('unpublish','Unpublish','danger'):'')+'</div>';
  }
  function editor(){
    view(title(row?'Edit event':'New event',btn('back','All events')+(row&&owner?btn('guests','Guest list','','data-id="'+row.id+'"'):''))

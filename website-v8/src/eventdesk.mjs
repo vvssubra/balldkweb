@@ -1,3 +1,4 @@
+import {canPublish} from './studio.mjs';
 // Event editions are independent of page drafts. All entered times are local to Malaysia.
 const evEsc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const evPath=slug=>'/events/'+slug+'/';
@@ -63,7 +64,7 @@ async function evPayload(request,max){
 }
 async function evManage(request,url,env,published,role,send,fail){
  const db=env.DB,owner=role==='owner';
- if(!owner&&role!=='editor')return fail('Sign in to manage sessions.',403);
+ if(!canPublish(role)&&role!=='editor')return fail('Sign in to manage sessions.',403);
  const guests=async id=>{
    if(!owner)return fail('Owner access required.',403);
    if(!Number.isSafeInteger(id)||id<1)return fail('Choose an event.');
@@ -81,7 +82,8 @@ async function evManage(request,url,env,published,role,send,fail){
  let data;try{data=JSON.parse(buf)}catch{}
  if(!data||typeof data!=='object')return fail('Invalid event details.');
  const {id,action,revision}=data;
- if(!owner&&action!=='save')return fail('Only the owner can do this.',403);
+ // Attendance changes expose guest details, so they stay owner-only.
+ if(!owner&&action!=='save'&&!(canPublish(role)&&['publish','unpublish'].includes(action)))return fail('Only the owner can do this.',403);
  if(id!==undefined&&id!==null&&(!Number.isSafeInteger(id)||id<1))return fail('Choose an event.');
  const current=id?await db.prepare(evSummary+'WHERE e.id=? GROUP BY e.id').bind(id).first():null;
  if(id&&!current)return fail('Event not found.',404);
@@ -237,7 +239,7 @@ export async function eventDesk(request,env,published,role){
  try{
    if(admin)return await evManage(request,url,env,published,role,send,fail);
    const preview=url.searchParams.get('studio')==='draft';
-   if(preview&&!['owner','editor'].includes(role))return fail('Private preview.',403);
+   if(preview&&!['owner','publisher','editor'].includes(role))return fail('Private preview.',403);
    if(read&&/^\/events(?:\/[a-z0-9-]+)?$/.test(path)){url.pathname+='/';return Response.redirect(url.href,301)}
    if(read&&path==='/events/'){
      const list=await evLive(env);

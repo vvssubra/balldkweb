@@ -20,7 +20,7 @@ function fixture(t){
  for(const migration of readdirSync(new URL('drizzle/',root)).filter(n=>n.endsWith('.sql')).sort()){
    sql.exec(file('drizzle/'+migration).toString());
  }
- const env={INBOX_OWNER:'owner@example.invalid',CMS_EDITORS:'editor@example.invalid',DB:{
+ const env={INBOX_OWNER:'owner@example.invalid',CMS_EDITORS:'editor@example.invalid, publisher@example.invalid',CMS_PUBLISHERS:' Publisher@example.invalid ',DB:{
    async batch(items){return Promise.all(items.map(item=>item.all()))},
    prepare(query){
      const statement=sql.prepare(query);
@@ -179,4 +179,35 @@ test('Workshop preview, promotion and bookings coexist with published posts with
    const body=await (await hit(path)).text();
    assert.ok(body.includes(article)&&!body.includes(workshop),path);
  }
+});
+
+test('A publisher can release and withdraw content but never reaches leads, guests or the inbox',async t=>{
+ const {hit,save}=fixture(t);
+ const publisher='publisher';
+ const pages='/api/studio/content';
+ await save();
+ await hit(posts,publisher,{slug,action:'publish',revision:1});
+ await hit(article);
+ await hit(comments,anon,{nickname:'Aina',comment:'Which step comes first?',website:'',consent:true},201);
+ const {id,revision}=(await (await hit(admin+'?filter=pending',publisher)).json()).rows[0];
+ await hit(admin,publisher,{id,revision,action:'publish',reply:'Start with cash flow.'});
+ assert.equal((await (await hit(comments)).json()).rows.length,1);
+ const draft={title:'Family & money',start:'2098-03-20T10:00',end:'2098-03-20T12:15',show:'',format:'Workshop',summary:'Our session',location:'JB',
+   agenda:'Part 1',image:'',alt:'',style:'spotlight',placements:['/'],mode:'internal',capacity:1,waitlist:true};
+ await hit(events,publisher,{action:'save',draft,slug:'family-money'});
+ await hit(events,publisher,{action:'publish',id:1,revision:1});
+ await hit(workshop+'rsvp',anon,new URLSearchParams({name:'Visitor',email:'guest@example.org',consent:'yes',website:'',source:'facebook'}),201);
+ await hit(events+'?guests=1',publisher,null,403);
+ await hit(events,publisher,{action:'attendance',id:1,guest:1,from:'confirmed',to:'cancelled'},403);
+ assert.equal((await (await hit(events+'?guests=1',owner)).json()).guests[0].status,'confirmed');
+ assert.doesNotMatch(await (await hit(events,publisher)).text(),/guest@/);
+ await hit(events,publisher,{action:'unpublish',id:1,revision:2});
+ await hit(workshop,anon,null,404);
+ await hit(posts,publisher,{slug,action:'unpublish',revision:2});
+ await hit(article,anon,null,404);
+ await hit('/api/studio/insights',publisher);
+ await hit('/api/studio/insights/leads',publisher,{action:'list'},403);
+ await hit('/inbox/',publisher,null,403);
+ const state=await (await hit(pages,publisher)).json();
+ assert.equal(state.role,'publisher');
 });

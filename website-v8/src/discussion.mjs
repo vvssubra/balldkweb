@@ -1,3 +1,4 @@
+import {canPublish} from './studio.mjs';
 // Only a published article can receive public comments. No email or identity is required.
 export async function discussion(request,env,role,isLive){
  const url=new URL(request.url),admin=url.pathname==='/api/studio/comments';
@@ -41,7 +42,7 @@ export async function discussion(request,env,role,isLive){
    }
    const {action,revision,id}=input;
    if(!Number.isSafeInteger(id)||!Number.isSafeInteger(revision))return fail('Invalid selection.');
-   if(role!=='owner'&&action!=='suggest')return fail('Only the owner can publish or remove comments.',403);
+   if(!canPublish(role)&&action!=='suggest')return fail('Only the owner or a publisher can publish or remove comments.',403);
    const reply=clean(input.reply||'',900);
    if(reply===null)return fail('Reply must be at most 900 characters.');
    let q;
