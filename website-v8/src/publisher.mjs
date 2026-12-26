@@ -1,3 +1,4 @@
+import {canPublish} from './studio.mjs';
 // Per-article snapshots. A queued edition is immutable even if a writer saves a later draft.
 const pubSlug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const pubUrl=s=>'/blog/'+s+'/';
@@ -138,7 +139,7 @@ async function pubList(env,published){
 async function pubAdmin(request,env,published,role){
  const url=new URL(request.url),db=env.DB;
  const send=(value,status)=>pubReply(request,value,status),fail=(error,status=400)=>send({error},status);
- if(!['owner','editor'].includes(role))return fail('Sign in to Studio.',403);
+ if(!['owner','publisher','editor'].includes(role))return fail('Sign in to Studio.',403);
  const read=['GET','HEAD'].includes(request.method);
  if(!read&&request.method!=='POST')return fail('Use the article editor.',405);
  let input,slug=url.searchParams.get('slug');
@@ -160,7 +161,7 @@ async function pubAdmin(request,env,published,role){
      input=JSON.parse(text+decoder.decode());
      slug=input?.slug;
    }catch{return fail('Check the draft.')}
-   if(input?.action!=='save'&&role!=='owner')return fail('Only the owner can publish, schedule or restore.',403);
+   if(input?.action!=='save'&&!canPublish(role))return fail('Only the owner or a publisher can publish, schedule or restore.',403);
  }
  if(typeof slug!=='string'||slug.length>108||slug==='new'||!pubSlug.test(slug))return fail('Use lowercase letters, numbers and hyphens in the URL.');
  const page=pubPack(published,slug),row=pubNormalise(await pubRow(db,slug));
@@ -308,7 +309,7 @@ export async function publisher(request,env,published,role){
    if(api)return await pubAdmin(request,env,published,role);
    if(!['HEAD','GET'].includes(request.method))return pubReply(request,{error:'Use GET.'},405);
    const slug=article[1],preview=url.searchParams.get('studio')==='draft';
-   if(preview&&!['owner','editor'].includes(role))return pubReply(request,{error:'Sign in to preview.'},403);
+   if(preview&&!['owner','publisher','editor'].includes(role))return pubReply(request,{error:'Sign in to preview.'},403);
    const row=pubNormalise(await pubRow(env.DB,slug));
    const content=preview?row?.draft:row?.live;
    if(!content)return null;

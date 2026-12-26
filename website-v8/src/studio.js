@@ -21,6 +21,7 @@
  let state,doc,dirty=false,busy=false,tab='overview',editing=-1,group='',clips=false;
  let extDirty=false,cleanup=null,currentParam='',epoch=0;
  const owner=()=>state.role==='owner';
+ const publishes=()=>owner()||state.role==='publisher';
  let saved;
  const take=data=>{
   saved=structuredClone(data);
@@ -72,23 +73,23 @@
   const dest=['pages','blog'].includes(tab)?getFields()[0]?.path||'/':'/';
   const hash=tab==='videos'?'#watch':tab==='events'?'#upcoming':group==='About'?'#balla':group==='Speaking'?'#speaking':'';
   const pending=dirty||state.changed;
-  const extra=owner()?button('publish','Publish changes','primary',dirty||!pending?'disabled title="Save your draft first"':''):'';
+  const extra=publishes()?button('publish','Publish changes','primary',dirty||!pending?'disabled title="Save your draft first"':''):'';
   $('#actions').innerHTML=`<div class="frame">
    <div class="audit"><span class="dot ${pending?'draft':''}"></span><b>${dirty?'Unsaved edits':pending?'Draft saved':'Up to date'}</b>
-    <small>${dirty?'Save before previewing.':pending?'Ready for owner review.':state.released?'Published '+fmt(state.released):'No unpublished changes.'}</small></div>
+    <small>${dirty?'Save before previewing.':pending?(publishes()?'Ready to publish.':'Ready for owner review.'):state.released?'Published '+fmt(state.released):'No unpublished changes.'}</small></div>
    <div class="commands">${dirty?button('none',icon('preview')+'Preview','','disabled'):'<a class="button" href="'+html(dest+'?studio=draft'+hash)+'" target="_blank" rel="noopener">'+icon('preview')+'Preview</a>'}
    ${button('save','Save draft',dirty?'save':'',dirty?'':'disabled')}${extra}</div></div>`;
   $('#actions').hidden=false;
  }
  function heading(){
    const onSite=tab==='videos'||tab==='pages';
-   const ctx={panel,request,html,icon,report,owner:owner(),tab,go,param:currentParam,confirmAction,assets:state.assets,upload,
+   const ctx={panel,request,html,icon,report,owner:owner(),publishes:publishes(),tab,go,param:currentParam,confirmAction,assets:state.assets,upload,
      changed:state.changed,setDirty:value=>{extDirty=!!value}};
    ctx.pickImage=()=>window.Workbench.pickImage(ctx);
    window.Workbench.shell(ctx);
    $('#workspace').hidden=false;
    $('#actions').hidden=!onSite;
-   if(onSite&&owner())$('#tabs').insertAdjacentHTML('beforeend','<div class="versions"><h3>Pages & videos</h3>'+button('discard','Discard draft','quiet',dirty||state.changed?'':'disabled')+button('restore',icon('rotate')+'Restore previous','quiet',state.previous?'':'disabled')+'</div>');
+   if(onSite&&publishes())$('#tabs').insertAdjacentHTML('beforeend','<div class="versions"><h3>Pages & videos</h3>'+button('discard','Discard draft','quiet',dirty||state.changed?'':'disabled')+button('restore',icon('rotate')+'Restore previous','quiet',state.previous?'':'disabled')+'</div>');
    return ctx;
  }
  function go(next,param='',historyMode='push'){

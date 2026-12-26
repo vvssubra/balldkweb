@@ -41,11 +41,11 @@ document.addEventListener('keydown',e=>{
 });
 function shell(ctx){
  current=ctx;
- const {owner,icon,tab}=ctx;
+ const {owner,publishes,icon,tab}=ctx;
  menu(false);document.title=names[tab]+' · Balla DK Studio';
  $('#tabs').innerHTML=groups.map(([title,...keys])=>`<div class="rail-title">${title}</div>`+keys.filter(k=>valid(k,owner)).map(k=>`<button data-dest="${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${names[k]}</button>`).join('')).join('');
  onGo($('#tabs'),ctx,()=>menu(false));
- $('#profile').innerHTML=(owner?'<img alt="" src="/assets/portrait-hero.jpg">':icon('person'))+'<div><strong>'+(owner?'Balla DK':'Marketing team')+'</strong><small>'+(owner?'Owner':'Editor')+'</small></div>';
+ $('#profile').innerHTML=(owner?'<img alt="" src="/assets/portrait-hero.jpg">':icon('person'))+'<div><strong>'+(owner?'Balla DK':publishes?'Content team':'Marketing team')+'</strong><small>'+(owner?'Owner':publishes?'Publisher':'Editor')+'</small></div>';
  $('#mast').innerHTML=`<div class="mast-label"><button class="quiet" id="mobile-menu" aria-label="Open menu" aria-controls="rail">${icon('menu')}</button><span>Studio</span><i>/</i><b>${names[tab]}</b></div>
  <div class="mast-tools"><button id="find" aria-label="Search Studio">${icon('search')}<span>Search Studio</span><kbd>⌘ K</kbd></button>
  <a href="/" target="_blank" rel="noopener" aria-label="View website"><span>View website</span>${icon('external')}</a></div>`;
@@ -128,7 +128,7 @@ async function overview(ctx){
  chart(ctx,r);
 }
 async function moderation(ctx){
- const {request,owner,icon,html,panel,report}=ctx;
+ const {request,publishes,icon,html,panel,report}=ctx;
  let filter=['pending','published','hidden'].includes(ctx.param)?ctx.param:'pending',page=1;
  const changed=new Set();
  const [{rows,counts},{posts}]=await Promise.all([request('comments?filter='+filter),request('posts')]);
@@ -143,8 +143,8 @@ async function moderation(ctx){
    ${btn('blog',html(map.get(r.slug)?.title||r.slug),html(r.slug))}<p>${html(r.comment)}</p>
    ${r.reply&&r.suggestion?'<p>Last published reply · '+html(r.reply)+'</p>':''}
    <label>${r.suggestion?'Team reply draft':'Optional reply from Balla DK'}<textarea rows="3" maxlength="900">${html(r.suggestion||r.reply)}</textarea></label>
-   <div class="w-tools"><button data-mod="suggest">Save reply draft</button>${owner?(filter==='hidden'?'':'<button data-mod="hide">Hide</button>')+'<button data-mod="publish" class="save">'+(filter==='published'?'Update reply':'Approve & publish')+'</button><button class="danger" data-mod="delete">Delete</button>':''}</div></article>`).join('')||
-    '<div class="w-card w-blank">'+icon('comments')+'<h3>No '+filter+' comments</h3><p>Reader comments start in Pending. Editors can draft a reply and the owner can publish it.</p></div>')+
+   <div class="w-tools"><button data-mod="suggest">Save reply draft</button>${publishes?(filter==='hidden'?'':'<button data-mod="hide">Hide</button>')+'<button data-mod="publish" class="save">'+(filter==='published'?'Update reply':'Approve & publish')+'</button><button class="danger" data-mod="delete">Delete</button>':''}</div></article>`).join('')||
+    '<div class="w-card w-blank">'+icon('comments')+'<h3>No '+filter+' comments</h3><p>Reader comments start in Pending. Editors can draft a reply and the owner or a publisher can publish it.</p></div>')+
     (data.counts[filter]>20?'<div class="w-tools"><button data-page="-1" '+(page===1?'disabled':'')+'>Previous</button>Page '+page+'<button data-page="1" '+(data.counts[filter]<=page*20?'disabled':'')+'>Next</button></div>':'');
   panel.querySelectorAll('[data-page]').forEach(b=>b.onclick=async()=>{if(changed.size)return report('Save your replies before changing pages.',true);page+=Number(b.dataset.page);try{await draw()}catch(e){report(e.message,true)}});
   panel.querySelectorAll('[data-comment]').forEach(el=>{

@@ -126,7 +126,7 @@ export async function insights(request,env,published,role){
     'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}});
   const denied=()=>reply({error:'Access denied.'},403);
   const invalid=()=>reply({error:'Check your selection and try again.'},400);
-  if(!measure&&role!=='owner'&&(leads||role!=='editor'))return denied();
+  if(!measure&&role!=='owner'&&(leads||!['publisher','editor'].includes(role)))return denied();
   try{
     const db=env.DB;
     if(!measure&&!leads){
