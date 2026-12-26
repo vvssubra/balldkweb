@@ -7,7 +7,8 @@ import {enquiry,guideText} from '../src/enquiries.mjs';
 
 const read = name => readFileSync(new URL('../drizzle/'+name+'.sql',import.meta.url),'utf8');
 const legacy = read('0000_enquiries')+'\n'+read('0001_resource');
-const migration = read('0004_email');
+const migration = ['0002_whatsapp','0004_email','0009_results'].map(read).join('\n')+
+  '\n'+readFileSync(new URL('./finalize-result-indexes.sql',import.meta.url),'utf8');
 const origin = 'https://tests.example.org';
 const config = {RESEND_API_KEY:'mock-only', EMAIL_FROM:'hello@sender.example.org',
   EMAIL_OWNER:'owner@example.org', EMAIL_SITE_URL:'https://balla.example.org/'};
@@ -56,9 +57,10 @@ test('Schema change preserves ids, original tools and old requests without sendi
   assert.equal(f.replies()[0].tool,'estate');
   assert.equal(f.replies()[0].id,1);
   assert.equal(f.replies()[0].owner_alert,'stored');
-  await post(f.env,{intent:'reply',resource:'income-growth'});
-  assert.equal(f.replies().length,1);
   assert.equal(f.calls.length,0);
+  await post(f.env,{intent:'reply',resource:'income-growth'});
+  assert.deepEqual(f.replies().map(r=>r.tool),['estate','income-growth']);
+  assert.equal(f.calls.length,1);
   assert.equal(f.guides().length,0);
 });
 
@@ -103,7 +105,7 @@ test('Personal reply sends only the owner a private inbox link. Consent remains 
     const {body,init}=f.calls.at(-1);
     assert.deepEqual(body.to,['owner@example.org']);
     assert.match(body.subject,path==='career'?/Join my team/:/Financial advice/);
-    assert.ok(body.text.includes('https://balla.example.org/inbox/?filter='+path));
+    assert.ok(body.text.includes('https://balla.example.org/studio/#leads'));
     assert.doesNotMatch(init.body,/reader|Aina|O'Neill|instagram|cash-flow|mock-only/i);
     assert.equal(f.replies().at(-1).owner_alert,'accepted');
     assert.equal(f.replies().at(-1).tool,resource);

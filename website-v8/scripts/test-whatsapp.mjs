@@ -5,8 +5,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {whatsapp} from '../src/whatsapp.mjs';
 
-const schema = ['0000_enquiries.sql','0001_resource.sql','0002_whatsapp.sql']
-  .map(name => readFileSync(new URL('../drizzle/' + name, import.meta.url), 'utf8')).join('\n');
+const schema = ['0000_enquiries.sql','0001_resource.sql','0002_whatsapp.sql','0004_email.sql','0009_results.sql']
+  .map(name => readFileSync(new URL('../drizzle/' + name, import.meta.url), 'utf8')).join('\n')+
+  '\n'+readFileSync(new URL('./finalize-result-indexes.sql',import.meta.url),'utf8');
 const origin = 'https://mentor.example';
 const input = {
   name:'  Nur   Aina  ', phone:' 012-345 6789 ', score:0,
@@ -77,7 +78,7 @@ test('Unconfigured handler accepts zero, normalises contact and stores a single 
   assert.match(requested_at, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
   assert.deepEqual(row, {
     id:1, name:'Nur Aina', phone:'+60123456789', score:0, path:'financial', source:'instagram',
-    resource:'rise', contacted_at:null, consent_scope:'one_whatsapp_follow_up_with_score_v1', status:'stored'
+    resource:'rise', contacted_at:null, result_json:null, report_erased_at:null, consent_scope:'one_whatsapp_follow_up_with_score_v1', status:'stored'
   });
   assert.equal(f.db.prepare('SELECT count(*) AS n FROM enquiries').get().n, 0);
   // Configuring a sender later must never replay the earlier request.
@@ -292,7 +293,7 @@ test('With email configured, both paths alert the owner once with no lead data i
    const msg=JSON.parse(options.body);
    assert.deepEqual(msg.to,['owner@example.org']);
    assert.ok(msg.subject.includes(path==='financial'?'Financial advice':'Join my team'));
-   assert.ok(msg.text.includes(origin+'/inbox/?filter=whatsapp'));
+   assert.ok(msg.text.includes(origin+'/studio/#leads/whatsapp'));
    assert.doesNotMatch(options.body,/Nur|601234|66|74|instagram|TEST/);
  }
  assert.equal(f.calls.length,2);

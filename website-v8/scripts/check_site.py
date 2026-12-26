@@ -73,7 +73,7 @@ def validate():
             elif href.startswith('/'):
                 assert origin + urlsplit(href).path in urls, (url, href)
             else:
-                assert href.startswith('https://'), (url, href)
+                assert href == 'mailto:info@balladk.com' or href.startswith('https://'), (url, href)
         schemas = {s['@type']: s for s in doc.schemas}
         assert ('WebSite' if path == '/' else 'BreadcrumbList') in schemas, url
         if path.startswith('/blog/') and path != '/blog/':

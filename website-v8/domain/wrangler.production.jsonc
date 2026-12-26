@@ -2,6 +2,8 @@
   "$schema":"node_modules/wrangler/config-schema.json",
   "name":"balla-dk-production",
   "account_id":"a82073532781fd30ab75908de3310ec6",
+  "keep_vars":true,
+  "vars":{"BALLA_PRODUCTION":"yes"},
   "main":"worker.mjs",
   "compatibility_date":"2026-02-01",
   "workers_dev":false,

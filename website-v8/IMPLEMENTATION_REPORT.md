@@ -1,10 +1,10 @@
-# Balla DK v9 · Website and enquiries
+# Balla DK · Website and enquiries
 
 ## What changed in Studio
 
-The old shared editor covered fixed article text and event promotions. Studio v9 separates website drafts, individual article editions and event bookings. The owner can publish a post without publishing a colleague’s other work. The dashboard connects real requests and opt-in traffic to the content team’s review queues. [Studio](STUDIO.md) links to operating guides and a comparison of publishing, analytics and event workflows.
+Start at `/login/` and verify the account shown after Cloudflare Access. The [Studio dashboard](STUDIO.md) brings together website drafts, individual articles, event bookings, aggregate analytics and a permission-controlled lead inbox. Marketing editors can draft changes and suggest comment replies. Publishers and the owner can publish individual articles, manage events and moderate comments. Only the owner can view named guest lists, see individual scores and reports, or manage staff roles.
 
-Publishing a post updates the server-rendered article, feed and sitemap. Uploads stay private until referenced by a published edition. Guests can register on a dedicated event page. Staff can review pending blog comments and prepare draft replies. Only the owner can publish replies or access leads and guest details. Campaign links do not post to external accounts. No new sender or automatic event mailer has been enabled.
+Published articles appear in the feed and sitemap. Uploads stay private until referenced by a published edition. Guests can register on a dedicated event page. Campaign links do not post to external accounts. Event emails are manual.
 
 ## Visitor journeys
 
@@ -24,26 +24,25 @@ The two reports use fictional answers in `src/journeys.mjs` and are calculated w
 
 ## Scorecard and contact
 
-Method 2.1 scores 15 core questions. Follow-ups may change the recommended first action without changing the score. A pillar requires two or more answers and at least 60% of its eligible weight. All four pillars and at least 70% of total eligible weight are required for an overall score. The exact coverage determines eligibility before rounding. Incomplete results invite a review of missing answers unless there is a specific concern. Age guidance is separate. This is an educational method with no claim of predictive validity. Visitors can edit their answers. When coverage is sufficient, the report gives an overall result, with four pillar scores where available. Otherwise the overall result reads “Partial”. Visitors see next steps and a relevant resource. They can download a text summary or print to PDF. The resource tools support these options too. Answers, checklist items and calculator figures stay in the browser. A numeric result can be shared after the visitor sees it.
+Method 2.1 scores 15 core questions. Follow-ups may change the recommended first action without changing the score. A pillar requires two or more answers and at least 60% of its eligible weight. All four pillars and at least 70% of total eligible weight are required for an overall score. The exact coverage determines eligibility before rounding. Incomplete results invite a review of missing answers unless there is a specific concern. Age guidance is separate. This is an educational method with no claim of predictive validity. Visitors can edit their answers. When coverage is sufficient, the report gives an overall result, with four pillar scores where available. Otherwise the overall result reads “Partial”. Visitors see next steps and a relevant resource. They can download a text summary or print to PDF. The resource tools support these options too. Results stay on the visitor’s device by default. A personal reply form has a separate, optional choice to share the full report with Balla.
 
 ## Owner follow-up
 
-1. Sign in to [Contact requests](https://staging.example.com/inbox/) as owner. **Financial** and **Career** show pending requests for both channels. [WhatsApp](https://staging.example.com/inbox/?filter=whatsapp) shows just pending WhatsApp requests.
-2. Review the contact choice and check for withdrawal before replying. The WhatsApp form shows the total and path first. Its separate, unchecked consent covers storage, an internal alert and one WhatsApp reply. The owner sees the name, number, self-reported total, path, referral channel, request time and alert status. The site records the consent scope. The email form excludes the score and phone. Neither grants marketing permission.
-3. Select the number or email address to start a reply. After sending it, select **Mark replied**. Times display in Malaysia time. A second pending request from the same contact for the same path keeps the original. Never use a score as a hiring or credit decision. Phone format is checked, ownership is unverified.
-4. The visitor can also open a direct WhatsApp draft without submitting. They choose whether to include their priority and whether to send. Direct chats and event invitations stay outside the website inbox. Visitors can save a report without contacting anyone.
+1. Open **Lead inbox** at `/studio/#leads`. Authorised legacy `/inbox/` bookmarks redirect here. Review the visitor’s chosen path, requested channel and consent before replying. A separate leads role allows selected colleagues to manage contacts and notes. See [analytics and follow-up](ANALYTICS.md).
+2. For a shared result, the owner can review the visitor’s selected answers or calculator inputs, discussion prompts and priorities. **Print or save PDF** renders the saved result for printing. Older requests have no report to recover. Scores are educational and must never determine hiring or credit decisions.
+3. Check for withdrawals and prior replies. Plan the next conversation using the priority, reply date and a short note. Keep financial information out of notes. Open a draft and send the reply yourself. Select **Mark replied** after sending. Times display in Malaysia time.
+4. The scheduled Worker clears detailed reports at 90 days. The basic WhatsApp callback score and contact record have separate retention. The owner can remove an individual report earlier or mark a request **Do not contact**. Follow the [CRM runbook](STUDIO-CRM.md) for withdrawals and retention.
 
-## Direct WhatsApp and site enquiries
+## Direct messages and website requests
 
-1. A visitor enters an optional first name and reviews the exact draft with path and total. After opt-in, the button opens a WhatsApp draft. Balla receives the text and number when the visitor presses Send. Nothing is written to the website database in this flow. A separate link lets people start a conversation without sharing their score.
-2. The optional callback form posts to `/api/whatsapp`. It records name, number, score, path, channel and consent in `rise_whatsapp`. Only after saving does the server try one email alert containing the chosen path and private inbox link. Requests remain available if sending is offline. A duplicate pending request for that path creates no second alert.
-3. The owner can open **Test my notifications** in the inbox after enabling email. Run both tests and verify receipt in the owner mailbox. The messages have a TEST prefix. These buttons never create a prospect or contact anyone who submitted a request.
-4. Complete each path with controlled test details before launch. The local simulation used Aina, 66/100 for Financial advice, and Kumar, 74/100 for Join my team. The automated tests simulate provider responses. They cannot verify receipt by phone or mailbox.
-5. Read [email instructions](EMAIL.md) for the seven calculator checklists and two R.I.S.E. checklists. Checklist permission is separate from the permission to follow up. Daily and weekly reports use calendar days in Malaysia and include website requests only.
+- Visitors can open a WhatsApp draft, review it and choose whether to send. Direct messages and ordinary mail to [info@balladk.com](mailto:info@balladk.com) stay outside the website inbox.
+- A Scorecard callback submitted through `/api/whatsapp` records name, number, score, path, source and permission for one reply. A personal email request through `/api/enquiry` records contact, path, tool, source and permission for one reply. Both can include a separately consented report. Saving happens before any owner alert. Phone and email format checks cannot verify who controls an address.
+- In **Owner notifications**, the owner can test both R.I.S.E.™ paths with synthetic requests. Confirm the configured channel and destination before sending and check actual receipt. These controls leave no prospect record. Local simulated provider tests cannot verify delivery.
+- [Email setup](EMAIL.md) covers seven calculator checklists, two Scorecard checklists, internal alerts and daily and weekly summaries. Requesting a checklist alone grants permission for that delivery only. Event guests consent to booking administration. Neither gives permission for marketing campaigns.
 
 ## Hosting
 
-Bind D1 as `DB` and apply migrations 0000 through 0008 in order. The Worker checks verified owner email against `INBOX_OWNER`. See [custom domain deployment](domain/README.md) before exposing a server. The loopback server uses synthetic identity and disposable data. Keep it local. Public source contains the client-side scoring rules. Keep production credentials, role lists and database contents private.
+Use the [custom domain handover](domain/README.md) and deploy through the Cloudflare adapter. The Worker requires verified identity and a separate `INBOX_OWNER` assignment. Bind D1 as `DB` and review migrations 0000 through 0011. After the release script finalises the new indexes, a pre-upgrade Worker is incompatible with the two personal reply forms. Keep the preview server on loopback with synthetic identities and disposable data. Public source contains the client-side scoring rules. Keep credentials, role lists and database contents private.
 
 ## Campaigns and extensions
 

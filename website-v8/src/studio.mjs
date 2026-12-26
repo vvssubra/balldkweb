@@ -8,7 +8,7 @@ export function studioRole(request,env){
  if (!id || id.includes(',') || !email || !/^[^,@\s]+@[^,@\s]+$/.test(email)) return '';
  if (email===env.INBOX_OWNER?.trim().toLowerCase()) return 'owner';
  const listed=list=>String(list||'').toLowerCase().split(',').some(e=>e.trim()===email);
- // Publishers release content. Leads and guest lists stay with the owner.
+ // Publishers release content. Lead access is a separate grant.
  return listed(env.CMS_PUBLISHERS)?'publisher':listed(env.CMS_EDITORS)?'editor':'';
 }
 export function canPublish(role){return role==='owner'||role==='publisher'}
@@ -243,13 +243,30 @@ async function studioBody(request,limit){
    data.set(value,n);n+=value.length;
  }
 }
+function studioGate(verified){
+ return `<main class="sg" id="signin"><div class="sg-card">
+ <div class="sg-banner"><a href="/" class="brandlock"><img src="/mark.svg" alt="">Balla<span>DK</span><small>Studio</small></a>
+ <div class="sg-art" aria-hidden="true"><i></i><i></i><i></i></div>
+ <div class="sg-caption"><small>R.I.S.E.™</small><strong>Know where you stand.<br><em>Build what comes next.</em></strong></div></div>
+ <div class="sg-main"><div class="sg-inner">
+ <div class="sg-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Private workspace</div>
+ <h1>${verified?'Welcome back.':'Studio sign-in'}</h1>
+ ${verified?`<p id="identity" role="status">Checking your account…</p><button class="sg-go" id="enter" disabled>Open Studio</button><a class="sg-switch" href="/cdn-cgi/access/logout" data-logout>Sign out and switch account</a>`:
+ `<p>Sign in with the work email Balla added to Studio. Your role determines which tools you can use.</p><a class="sg-go" href="/studio/">Continue with Cloudflare Access</a><a class="sg-switch" href="/">Back to balladk.com</a>`}
+ <p class="sg-note">For Balla DK and authorised team members. Studio signs out after 15 minutes of inactivity.</p>
+ </div></div></div></main>`;
+}
+const studioLogin=`<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Balla DK Studio</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workbench.css"></head><body class="studio">${studioGate(false)}</body></html>`;
 const studioShell=`<!doctype html><html lang="en-MY"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio · Balla DK</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/studio.css">
 <link rel="stylesheet" href="/workbench.css"><link rel="stylesheet" href="/publisher.css"><link rel="stylesheet" href="/eventdesk.css"><link rel="stylesheet" href="/insights.css">
-<script src="/publisher.js" defer></script><script src="/eventdesk.js" defer></script><script src="/insights.js" defer></script>
-<script src="/workbench.js" defer></script><script src="/studio.js" defer></script></head><body class="studio">
-<div id="status" role="status">Loading your workspace…</div><noscript>Please enable JavaScript to manage your site.</noscript>
+<script src="/studio/ui/publisher.js" defer></script><script src="/studio/ui/eventdesk.js" defer></script><script src="/studio/ui/insights.js" defer></script>
+<link rel="stylesheet" href="/team.css"><script src="/studio/ui/team.js" defer></script>
+<script src="/studio/ui/workbench.js" defer></script><script src="/studio/ui/studio.js" defer></script></head><body class="studio">
+<div id="status" role="status"></div>${studioGate(true)}<noscript>Please enable JavaScript to manage your site.</noscript>
 <div id="workspace" hidden>
 <aside id="rail"><a class="brandlock" href="#overview"><img src="/mark.svg" alt="" width="44">Balla<span>DK</span><small>Studio</small></a>
 <nav id="tabs" aria-label="Manage website"></nav><div id="profile"></div></aside>
@@ -260,13 +277,14 @@ const studioShell=`<!doctype html><html lang="en-MY"><head>
 <dialog id="picker" aria-label="Choose a photo"></dialog><dialog id="command" aria-label="Find in Studio"></dialog>
 </body></html>`;
 
-export async function studio(request,env,published,publicImage=async()=>false){
+export async function studio(request,env,published,publicImage=async()=>false,canLeads=false){
  const url=new URL(request.url),path=url.pathname;
  const api=path.startsWith('/api/studio/');
  const media=studioAsset.test(path);
  const home=path==='/studio/'||path==='/studio';
  const preview=url.searchParams.get('studio')==='draft'&&path.endsWith('/')&&Object.hasOwn(published,path)&&published[path][0].startsWith('text/html');
- if(!api&&!media&&!home&&!preview) return null;
+ const login=path==='/login/'||path==='/login';
+ if(!api&&!media&&!home&&!preview&&!login) return null;
  const role=studioRole(request,env);
  const read=['GET','HEAD'].includes(request.method);
  const respond=(body,status=200,mime='application/json; charset=utf-8')=>new Response(request.method==='HEAD'?null:
@@ -277,8 +295,9 @@ export async function studio(request,env,published,publicImage=async()=>false){
      'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
    }});
  const fail=(msg,status=400)=>respond({error:msg},status);
- const denied=()=>fail('Studio access requires a signed-in owner, publisher or editor.',403);
- if(!role&&!media)return denied();
+ const denied=()=>fail('Use an authorised Studio account to access this area.',403);
+ if(login)return read?respond(studioLogin,200,'text/html; charset=utf-8'):fail('Method not allowed.',405);
+ if(!role&&!media&&!(home&&canLeads))return denied();
  if(!read&&(!api||request.method!=='POST'))return fail('Method not allowed.',405);
  const db=env.DB;
  try{

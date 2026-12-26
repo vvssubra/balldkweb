@@ -53,7 +53,7 @@ test('Sunday and previous week in Malaysia time include the first instant but no
   for(const {body} of f.calls){
     assert.deepEqual(body.to,['owner@example.org']);
     assert.doesNotMatch(JSON.stringify(body),/Secret Name|447700900123|private\d*@|77\/100|Facebook/);
-    assert.ok(body.html.includes('https://owner.example.org/inbox/'));
+    assert.ok(body.html.includes('https://owner.example.org/studio/#leads'));
   }
   assert.equal(d.key,'balladk-daily/2027-01-03');
   assert.equal(w.key,'balladk-weekly/2026-12-28');

@@ -48,7 +48,7 @@ const questions=[
  ['How do I know which R.I.S.E.™ step to take first?','Start with the question keeping you up. The Scorecard looks at your answers across all four areas and flags anything that may need attention first. You can review the answers behind your result.'],
  ['Can I speak to you first?','Of course. WhatsApp me the one thing you want to sort out. It’s fine if you don’t have all the figures yet. Please leave out your IC number, policy documents and bank details.'],
  ['I already have an agent. Can I still use the tools?','Yes. Try the calculators and take your questions back to your agent. If you’d like to talk them through with me, you’re welcome to get in touch.'],
- ['Is the R.I.S.E.™ Scorecard free?','Yes. See your result straight away and save a copy on your device. If you’d like help, request one WhatsApp follow-up with your score, send me a message yourself or request a checklist or a personal email reply without your score.'],
+ ['Is the R.I.S.E.™ Scorecard free?','Yes. See your result straight away and save a copy on your device. If you’d like help, request one WhatsApp follow-up with your score, send me a message yourself or ask for an email reply. You decide whether to include a detailed report. A checklist request never includes your answers.'],
  ['I already work as an agent. Is this useful for me?','Yes. Choose the career Scorecard and select leadership. Think about how you coach people, organise follow-ups and keep things running when you’re away.'],
  ['Can I check my finances and explore joining your team?','Yes. Start with whichever question is on your mind today. Save your result, then take the other Scorecard if you’d like to explore both.']
 ];

@@ -209,6 +209,14 @@
       <small>Figures rounded for display.</small>`;
   }
 
+  function gapCoverage(current) {
+    const needed=current.bars[0][1], covered=current.bars[1][1];
+    if (!needed) return 'No family needs entered.';
+    const ratio=Math.min(100,100*covered/needed);
+    const percent=ratio>99.9&&ratio<100?'over 99.9':Number(ratio.toFixed(1));
+    return 'Available savings and life cover meet '+percent+'% of the family needs entered.';
+  }
+
   function bindGap(root) {
     const section=root.querySelector('[data-review]');
     const checks=[...section.querySelectorAll('[data-verify]')];
@@ -219,11 +227,9 @@
     function show(){
       save.disabled=!current;
       if(!current){display.textContent='Check the figures above to see your protection estimate.';return}
-      const needed=current.bars[0][1], covered=current.bars[1][1];
-      const ratio=needed?Math.min(100,100*covered/needed):0;
       const missing=prompts.filter((_,i)=>!checks[i].checked);
       display.innerHTML=`<h2>${rm(current.amount)} gap</h2>
-      <p>${needed?('Available savings and life cover meet '+(ratio>99.9&&ratio<100?'over 99.9':Number(ratio.toFixed(1)))+'% of the family needs entered.'):'No family needs entered.'}</p>
+      <p>${gapCoverage(current)}</p>
       <strong>${checks.length-missing.length} of 4 details checked</strong>
       ${missing.length?`<ol>${missing.map(m=>`<li>${m}</li>`).join('')}</ol>`:'<p>Take your estimate and the policy schedules to a review. Ask how the answer changes if circumstances change.</p>'}
       <p>This is a checklist. The estimate is based on your figures and does not tell you what to buy.</p>`;
@@ -254,10 +260,33 @@
     const save = root.querySelector('[data-save-result]');
     const print = root.querySelector('[data-print-result]');
     const email = root.querySelector('[data-email-link]');
-    const lead = root.querySelector('[data-enquiry] details');
-    email.hidden = !lead;
-    if (lead) email.onclick = () => { lead.open=true; lead.querySelector('summary').focus({preventScroll:true}); };
-    let timer, stage=0, current;
+    let timer, stage=0, current, snapshot;
+    const checks = gapCheck ? [...root.querySelectorAll('[data-verify]')] : [];
+    let share, hint;
+    function refreshShare(){
+      if (!share) return;
+      share.checked = false;
+      share.disabled = !current;
+      hint.textContent = current ? current.title+' · '+rm(current.amount,current.cents) :
+        'Complete your estimate to enable sharing. You can still ask for a reply without it.';
+    }
+    // app.js can add the forms after this deferred script has run.
+    root.bindReportForm = () => {
+      const lead = root.querySelector('[data-enquiry] details');
+      email.hidden = !lead;
+      if (lead) email.onclick = () => { lead.open=true; lead.querySelector('summary').focus({preventScroll:true}); };
+      const reply = root.querySelector('[data-enquiry] [data-intent="reply"]');
+      if (!reply?.querySelector) return;
+      share = reply.querySelector('[name="shareReport"]');
+      hint = reply.querySelector('[data-share-hint]');
+      reply.readSharedResult = () => {
+        if (!current || !snapshot || !fields.every(f => snapshot[f.dataset.key] === f.valueAsNumber)) return null;
+        return {values:snapshot,...(checks.length ? {checks:checks.map(c=>c.checked)} : {})};
+      };
+      refreshShare();
+    };
+    root.bindReportForm();
+    checks.forEach(check => check.addEventListener('change',refreshShare));
     const subtitle = root.querySelector('h1').textContent;
     print.onclick = () => { if(current) window.print(); };
     save.onclick = () => {
@@ -365,6 +394,8 @@
       }
       const expanded = !reset && output.querySelector('details[open]');
       current = stage < stages.length - 1 ? null : result;
+      snapshot = current ? data : null;
+      refreshShare();
       tools.hidden = !current;
       if (error) output.textContent = error;
       else {
@@ -400,6 +431,6 @@
       changeStage(0,false);
     } else update();
   }
-  if (typeof module === 'object' && module.exports) module.exports = { models, balance, annuity, render, rm, mount };
+  if (typeof module === 'object' && module.exports) module.exports = { models, balance, annuity, render, rm, mount, gapCoverage };
   if (typeof document !== 'undefined') document.querySelectorAll('[data-calculator]').forEach(mount);
 })();

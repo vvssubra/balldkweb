@@ -1,6 +1,6 @@
-# Balla DK blog guide · Studio v9
+# Balla DK blog guide · Studio
 
-Sign in with your team account and open `/studio/#blog` on the Balla DK website. Editors can write, save, preview and suggest replies. The owner controls publication and comment moderation. All articles carry Balla DK’s byline.
+Sign in at `/login/` with your individual team account and open `/studio/#blog` on the Balla DK website. Editors can write, save, preview and suggest replies. The owner and publishers control publication and comment moderation. All articles carry Balla DK’s byline.
 
 ## Write an article
 
@@ -21,7 +21,7 @@ Choose a consistent **Topic** such as Money, Career or Leadership. Write a **Sum
 | Where should I start with my finances? | Financial Scorecard |
 | What would joining Balla’s team involve? | Career Scorecard |
 
-Save and select **Preview**. Check the phone layout, photo crops, links and final button. Verify names, figures and sources. Remove details that could identify a client. Send the owner the article title and ask for review in Studio.
+Save and select **Preview**. Check the phone layout, photo crops, links and final button. Verify names, figures and sources. Remove details that could identify a client. Send the owner or a publisher the article title and ask for review in Studio.
 
 ## Publish and promote
 
@@ -34,13 +34,13 @@ After release, use **View live article**. Check that the link opens in a signed-
 
 Under **Share this article**, choose WhatsApp, Facebook, LinkedIn or **Copy link**. For Instagram, TikTok or YouTube, paste the live link into the relevant profile, caption or description. Publishing in Studio does not post to social accounts.
 
-Use **Campaign links** to create a tagged link for each channel, or append `?utm_source=instagram` to the clean article link. Use `facebook`, `tiktok` or `youtube` for the other channels. In **Analytics**, filter **Page performance** to **Articles**. Visits count opted-in browsing sessions. Share taps include WhatsApp sharing and copy buttons. Next steps count taps into a Scorecard or calculator. The Lead inbox shows actual requests.
+Use **Campaign links** to create a tagged link for each channel, or append `?utm_source=instagram` to the clean article link. Use `facebook`, `tiktok` or `youtube` for the other channels. In **Analytics**, filter **Page performance** to **Articles**. Visits count opted-in browsing sessions. Share taps include WhatsApp sharing and copy buttons. Next steps count taps into a Scorecard or calculator. The owner and staff with leads access can review actual requests in the [lead inbox](ANALYTICS.md).
 
 ## Review comments each day
 
 1. Open **Comments** and review **Pending**. Readers provide a display name and permission to publish. Comments stay private until approved.
-2. Editors can suggest a reply for the owner. Keep replies useful and general. Direct personal questions to a private conversation. Keep contact details, policy numbers and sensitive financial information out of public replies.
-3. The owner can publish a comment with or without a reply, hide it for later review or delete it permanently. Refresh the article to verify the result. A public reply appears under Balla DK’s name.
+2. Editors can suggest a reply for the owner or a publisher. Keep replies useful and general. Direct personal questions to a private conversation. Keep contact details, policy numbers and sensitive financial information out of public replies.
+3. The owner or a publisher can publish a comment with or without a reply, hide it for later review or delete it permanently. Refresh the article to verify the result. A public reply appears under Balla DK’s name.
 
 ## Further reading
 

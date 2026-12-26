@@ -1,3 +1,4 @@
+import {sharedResult} from './results.mjs';
 import {ownerMail} from './enquiries.mjs';
 
 function normalise(raw, owner = false) {
@@ -57,7 +58,7 @@ export function whatsappSender(env) {
 }
 
 // The owner gets a private inbox link by email. Legacy Cloud API is only used if explicitly configured without email.
-// The visitor's score is self-reported. This endpoint never receives quiz answers.
+// A score-only callback is self-reported. A shared report must match the recomputed score.
 export async function whatsapp(request, env) {
   function reply(status, error) {
     // Keep send outcomes and the existence of a pending request private.
@@ -106,6 +107,7 @@ export async function whatsapp(request, env) {
   }
 
   const fields = ['name', 'phone', 'score', 'path', 'source', 'consent', 'website'];
+  if (data && Object.hasOwn(data,'result')) fields.push('result');
   if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== fields.length
       || !fields.every(key => Object.hasOwn(data, key)) || data.website !== '') return invalid();
   if (data.consent !== true) return reply(400, 'Please agree to share your score and receive one WhatsApp reply.');
@@ -120,6 +122,8 @@ export async function whatsapp(request, env) {
   const phone = normalise(data.phone);
   if (!phone) return reply(400, 'Enter a Malaysian mobile number or an international number starting with + and the country code.');
 
+  const report = sharedResult(data,'rise');
+  if (report === false) return reply(400, 'Please review your results or untick the optional report before submitting.');
   const notifyOwner=ownerMail(env)||whatsappSender(env);
   const configured=!!notifyOwner;
 
@@ -129,24 +133,24 @@ export async function whatsapp(request, env) {
   let id;
   try {
     const saved = await env.DB.prepare(
-      "INSERT INTO rise_whatsapp (name, phone, score, path, source, consent_scope, status) " +
-      "SELECT ?, ?, ?, ?, ?, 'one_whatsapp_follow_up_with_score_v1', ? " +
+      "INSERT INTO rise_whatsapp (name, phone, score, path, source, consent_scope, status, result_json) " +
+      "SELECT ?, ?, ?, ?, ?, 'one_whatsapp_follow_up_with_score_v1', ?, ? " +
       "WHERE NOT EXISTS (SELECT 1 FROM rise_whatsapp WHERE phone = ? AND path = ? " +
       "AND contacted_at >= datetime('now','-10 minutes')) " +
       "AND (SELECT count(*) FROM rise_whatsapp WHERE phone = ? AND requested_at >= datetime('now','-1 day')) < 3 " +
       "AND (SELECT count(*) FROM rise_whatsapp WHERE requested_at >= datetime('now','-10 minutes')) < 30 " +
       "AND (SELECT count(*) FROM rise_whatsapp WHERE requested_at >= datetime('now','-1 day')) < 250 " +
-      "ON CONFLICT(phone, path) WHERE contacted_at IS NULL DO NOTHING"
+      "ON CONFLICT DO NOTHING"
     ).bind(name, phone, data.score, data.path, data.source,
-      configured ? 'uncertain' : 'stored', phone, data.path, phone).run();
+      configured ? 'uncertain' : 'stored', report, phone, data.path, phone).run();
     if (!saved?.success) return unavailable();
     if (saved.meta?.changes === 0) {
       // Under a site-wide throttle, fail uniformly even for known pending requests.
       const pending = await env.DB.prepare(
-        "SELECT 1 AS pending FROM rise_whatsapp WHERE phone = ? AND path = ? AND contacted_at IS NULL " +
+        "SELECT 1 AS pending FROM rise_whatsapp WHERE phone = ? AND path = ? AND (result_json IS NOT NULL) = ? AND contacted_at IS NULL AND report_erased_at IS NULL " +
         "AND (SELECT count(*) FROM rise_whatsapp WHERE requested_at >= datetime('now','-10 minutes')) < 30 " +
         "AND (SELECT count(*) FROM rise_whatsapp WHERE requested_at >= datetime('now','-1 day')) < 250"
-      ).bind(phone, data.path).first();
+      ).bind(phone, data.path, report ? 1 : 0).first();
       if (pending?.pending === 1) return reply(200);
       return reply(429, 'We can’t take another request right now. Please try again later.');
     }

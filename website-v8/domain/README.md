@@ -1,53 +1,61 @@
-# Subra’s custom domain handover
+# Balla DK · Domain handover
 
-This optional Worker runs the full website, D1 inbox, calculators, Studio and event editor on a separate Cloudflare account. The current private Sites preview stays independent. This folder has no production domain, credentials, contacts or stored Studio edits.
+The [website workflow](../../.github/workflows/website.yml) builds `website-v8` separately from the root Next.js app. The two configured Workers each have a D1 binding named `DB`. Keep their databases, identities, secrets and traffic separate. The source tree does not include Studio uploads, drafts, account changes, prospect records or mail credentials.
 
-## Upgrade the existing review folder
+| Target | Worker settings | Expected access |
+| --- | --- | --- |
+| [Staging](https://balla-dk-staging.icy-recipe-e1f4.workers.dev) | [wrangler.staging.jsonc](wrangler.staging.jsonc) | The whole host requires Cloudflare Access, including the home page. Allow only named testers. |
+| [Production](https://balladk.com) | [wrangler.production.jsonc](wrangler.production.jsonc) | Public home and `/login/`. Private Studio, private APIs and legacy inbox protected by Cloudflare Access. |
 
-This is Studio v9. Keep using the same `website-v8` directory on the review branch to preserve the link Balla shared. Pull the latest revision before building. The directory contains a complete Worker application. Do not copy it into the old Next.js source tree.
+Check the account, Worker, database and [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) bindings before making changes. Verify that `www.balladk.com` redirects to the canonical host while preserving paths and queries, or apply equivalent protection on that hostname. Keep alternate production Worker URLs and preview URLs disabled. The deployed entry point must be [domain/worker.mjs](worker.mjs). It validates signed Access tokens and replaces caller-supplied identity headers. Never expose the raw generated application or local preview server.
 
-For an existing v8 test deployment, back up D1, confirm that 0000 through 0004 already appear in migration history, and test on a staging copy first. Apply the four pending migrations **0005_publisher**, **0006_events**, **0007_insights** and **0008_discussion** in order before switching to the new Worker. Leave the first five intact. Check for legacy event promotions before retiring the previous editor. If any are active, re-create them in Events and retire their old placements in the previous editor to avoid duplicates. Do not run migrations against a production account until Balla has approved that release.
+## Check the build locally
 
-## Build a private staging copy
-
-Use Node 24. In the repository root, replace the example hostname with the intended staging origin, keeping HTTPS and omitting the final slash.
+Use Node.js 24 from `website-v8/`. These checks use local identities and the built application. They cannot verify live authentication, domain settings or mailbox delivery.
 
 ```sh
+npm ci --prefix domain
 SITE_URL=https://staging.example.com node src/build.mjs
 BDK_PORTABLE=1 node scripts/validate-artifact.mjs
+node --test scripts/test-*.mjs scripts/test-calculators.cjs
+npm test --prefix domain
 cd domain
-npm install
-npm test
+npx wrangler deploy -c wrangler.staging.jsonc --dry-run
+npx wrangler deploy -c wrangler.production.jsonc --dry-run
 ```
 
-The tests use local identities, an ephemeral signing key and the compiled website. They do not exercise Cloudflare’s network or live signing keys. Keep your generated npm lockfile for later builds. Review all dependencies before deploying.
+## Sign-in and staff access
 
-## Bind storage and identity
+1. Before exposing Studio, configure a Cloudflare Access application for the target host. Use one audience for all private routes, including `/studio`, `/studio/*`, `/api/studio`, `/api/studio/*`, `/inbox` and `/inbox/*`. This includes Studio scripts at `/studio/ui/*`. Require individual accounts and MFA. On staging, cover the whole host.
+2. Set the Worker secrets below on the corresponding Worker. In `domain/`, an example for staging is `npx wrangler secret put ACCESS_AUD -c wrangler.staging.jsonc`. Enter values privately at the prompts. Use the production configuration only for an authorised production change. Preserve existing secrets and check the [JWT validation guide](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
+3. Ensure the signed application cookie reaches the Worker on the same host for draft pages using `?studio=draft` and private files under `/media/`. Bypass CDN caching of HTML, private APIs and preview responses. Leave published photos, public pages, form submission and opt-in analytics available to public visitors on production. Configure rate limits on public submissions.
+4. Open `/login/` and continue through Access. Verify the account before entering Studio. The owner assigns each colleague a role under **Team access**. Allow that same email in Access. Disabling the Studio role overrides legacy grants on the next request. Remove the Access policy grant and revoke active sessions too. The 15-minute Studio inactivity timer applies in the browser tab. Configure the Access session lifetime separately.
+5. Follow [email setup](../EMAIL.md) and verify the sender before enabling real delivery. With `BALLA_PRODUCTION=yes`, the adapter defaults both `EMAIL_FROM` and `EMAIL_OWNER` to `info@balladk.com`, and `EMAIL_SITE_URL` to `https://balladk.com`. Explicit values override the defaults. A verified sender and private `RESEND_API_KEY` are still required for automatic email. Keep real sending credentials off staging.
 
-1. Choose an unused hostname in an active Cloudflare zone. Configure a single Cloudflare Access self-hosted application covering the **entire staging hostname** before exposing it. Allow only the named reviewers. Use the full Access team host, such as `your-team.cloudflareaccess.com`, and the application’s 64-character hexadecimal Audience tag. See [Cloudflare’s JWT validation guide](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
-2. From `domain/`, sign in with `npx wrangler login`. Run `npx wrangler d1 create balla-dk-staging`. Replace the placeholder database ID in your private configuration. Keep the binding name `DB`. Run `npx wrangler d1 migrations apply DB --remote` after confirming the selected account and new database. For a fresh installation, review all nine migrations, 0000 through 0008. [D1 migration reference](https://developers.cloudflare.com/d1/reference/migrations/).
-3. Keep automatic routes and preview URLs disabled. Run `npm run check` to inspect the local bundle. Register a new, unbound staging Worker with `npx wrangler deploy` while the custom route is still commented out. Set `ACCESS_TEAM_HOST`, `ACCESS_AUD`, `INBOX_OWNER` and optionally `INBOX_STAFF` (inbox, comma-separated) `CMS_PUBLISHERS` and `CMS_EDITORS` individually via `npx wrangler secret put KEY`, replacing KEY with the variable name. Enter values at the prompts. Keep credentials outside Git. Grant marketing editors access only by exact email in the comma-separated editor list.
-4. Use [Workers custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to attach the protected staging hostname to that Worker. Alternatively, specify the hostname in the commented route example and redeploy. Keep the Worker entry point at `domain/worker.mjs`. The raw generated file expects trusted identity headers supplied by this wrapper.
-5. Verify a signed-out browser cannot reach staging. Test owner, editor and unlisted identities. The owner should reach `/inbox/` and `/studio/`. Editors should only reach Studio, with no publish rights. Test upload, preview, events and a restore. Confirm sign-out blocks `/?studio=draft`, `/api/studio/content` and `/inbox/test`. Test both R.I.S.E.™ paths with synthetic information. Keep messaging providers unconfigured until a controlled delivery test is approved. Consult [Studio](../STUDIO.md), [email delivery](../EMAIL.md) and the root project instructions.
+| Worker secret | Required value |
+| --- | --- |
+| `ACCESS_TEAM_HOST` | Team hostname, for example `your-team.cloudflareaccess.com`, without protocol or path. |
+| `ACCESS_AUD` | The environment’s application audience tag, 64 lowercase hexadecimal characters. |
+| `INBOX_OWNER` | Exact email for the individual Studio owner. This is separate from the public contact and delivery addresses. |
+| `CMS_EDITORS`, `CMS_PUBLISHERS`, `INBOX_STAFF` | Optional legacy lists of exact comma-separated emails. Studio assignments take precedence. |
 
-## Staging acceptance
+## Release and database changes
 
-- With Node 24, run `node --test scripts/test-*.mjs scripts/test-calculators.cjs` from the app root after building. Run `npm test` and `npm run check` inside `domain/`.
-- Sign in as an editor. Upload a still photo, draft a blog post and event, then open both previews. Confirm anonymous access to drafts and private media fails. Editors must have no individual lead, guest list or publishing access.
-- As owner, publish on isolated staging. Test the new blog entry on Home, Blog, the sitemap and a share link. Check one consented comment, approval and withdrawal. Check a one-seat event, a waitlisted guest and a check-in. Use invented details. Keep private attendee data out of logs and Git.
-- Check the analytics choices, tagged article, Scorecard handoff and two callback paths. Verify that a WhatsApp share alone leaves the lead inbox empty. Check **Analytics**, **Leads**, **Comments** and **Events**. Review the database retention plan, consent copy and email status with Balla.
-- Retain the daily cron trigger for digest delivery and activity cleanup. Protect all Studio endpoints including `/api/studio/*`. Allow published reading, comment submissions, event booking and the opt-in activity endpoint to reach the Worker after launch. Never cache HTML, authenticated previews or private API responses at the CDN. Configure rate limits on public submission endpoints for campaign traffic.
+Set up GitHub environments `balladk-staging` and `balladk-live` with deployment limited to `main` and a separate `CLOUDFLARE_API_TOKEN` environment secret for each. Scope permissions to Workers Scripts edit and D1 edit for the intended account. Require a reviewer on `balladk-live`. Pull requests run tests. A qualifying push to `main` or a manual run on `main` tests and updates staging. Live requires approval and checks that a newer website revision has not superseded the reviewed one.
 
-## After launch approval
+Back up D1 privately and rehearse recovery before releasing. Review [migration history](https://developers.cloudflare.com/d1/reference/migrations/) in each target. A fresh database needs 0000 through 0011 in order. A database current through 0008 needs the following three migrations. Never edit applied migrations.
 
-Rebuild for the final HTTPS origin and use a separate production Worker, database, Access application and secrets. Keep the application’s protected paths under one Access audience covering `/studio`, `/studio/*`, `/api/studio/*`, `/inbox` and `/inbox/*`. Ensure the application cookie applies across paths on the same host for draft previews and private images. Confirm the cookie reaches the Worker during staging tests. The wrapper validates signed application tokens for these preview requests and denies unsigned draft access. Keep public pages and published images readable by signed-out visitors. Verify all permissions again before sending traffic.
+- `0009_results` adds consented snapshots and replacement uniqueness indexes while preserving the legacy indexes.
+- `0010_team` records team role changes and revocations.
+- `0011_withdrawals` records withdrawal of contact permission.
 
-Track changes in the private database separately. Git transfers the original website content and schema. The private Sites data, scheduling service, uploaded media, WhatsApp connection and email credentials do not move automatically. Review backups, provider settings and access policies for each environment.
+The [release script](../scripts/release.sh) records the previous Worker version, applies pending migrations, deploys the new build and checks the expected public and Access responses. Only after the checks pass does [index finalisation](../scripts/finalize-result-indexes.sql) check the replacement indexes and remove `enquiries_pending` and `rise_whatsapp_pending`. If a check fails, inspect the Worker and actual index state before retrying. A failed release can leave a new Worker or migrations in place.
 
-## Automatic releases
+**After finalisation, never roll back to a pre-upgrade Worker.** Its two personal reply forms reference conflict targets that no longer exist. Deploy a compatible build using target-free `ON CONFLICT DO NOTHING` for both forms. A Worker rollback does not undo migrations. Treat any database recovery as a separate operation and reconcile new submissions before resuming traffic. Follow the [Studio and CRM runbook](../STUDIO-CRM.md).
 
-`.github/workflows/website.yml` tests every pull request that changes this directory. A merge into `main` then updates staging and waits for approval before going live. It uses `wrangler.staging.jsonc` and `wrangler.production.jsonc`; the IDs in them are not credentials.
+## Acceptance before live approval
 
-Set up two GitHub environments, `balladk-staging` and `balladk-live`, each limited to the `main` branch and each with a `CLOUDFLARE_API_TOKEN` environment secret (Workers Scripts edit and D1 edit). `balladk-live` must have a required reviewer. Live refuses to deploy without one, and refuses an older version once `main` has a newer one.
-
-A release applies any new files in `drizzle/` to that environment's database before deploying, so review those carefully. Rolling back the Worker does not undo a database change. To roll back, run `npx wrangler rollback VERSION_ID -c wrangler.production.jsonc` from this folder, using the previous version shown in the run summary. Access lists such as `INBOX_STAFF` and `CMS_PUBLISHERS` stay in Cloudflare and are not changed by a release.
+- Confirm signed-out requests reach Access on all private routes and the entire staging host. Confirm unlisted and disabled identities cannot open Studio or read its APIs. Check isolation of drafts, uploads and owner-only data. On production, check the public home and login on both canonical and www addresses.
+- With synthetic accounts, test a marketing draft, publisher release, lead follow-up and owner-only report. Confirm editors alone cannot see prospects, leads-only colleagues cannot publish, and only the owner can see individual scores, shared answers, accounts and named guest lists. Check a role change against an already-open session. See [Studio permissions](../STUDIO.md).
+- Try financial advice and career Scorecards with and without optional report sharing, calculator replies, checklist requests and an event booking. Confirm authorised legacy inbox bookmarks reach Studio. Verify report removal, contact withdrawal and PDF printing. Check [analytics and follow-up](../ANALYTICS.md). Use invented details and team-controlled destinations.
+- Confirm `0 0 * * *` runs daily at 08:00 Malaysia time. Monitor cleanup of shared reports after 90 days and analytics beyond 180 days independently of delivery. Keep the two environments from sending duplicate real email. Verify live sender settings and mailbox receipt separately after approval.

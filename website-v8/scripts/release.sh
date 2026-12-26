@@ -36,6 +36,12 @@ check() {
 home=page; [ "$target" = production ] || home=login
 failed=0
 check / "$home" || failed=1
-for path in /inbox/ /studio/ /api/studio/content; do check "$path" login || failed=1; done
+check /login/ "$home" || failed=1
+for path in /inbox/ /studio/ /studio/ui/studio.js /api/studio/session /api/studio/team /api/studio/insights/leads /api/studio/content; do check "$path" login || failed=1; done
+# Retain the previous unique indexes while the old code can still receive traffic.
+if [ "$failed" = 0 ]; then
+  npx wrangler d1 execute DB --remote -c "$config" --file=../scripts/finalize-result-indexes.sql --yes
+  echo "D1 finalised. Use only compatible builds for rollback (see STUDIO-CRM.md)." >> "$summary"
+fi
 [ $failed = 0 ] && echo "Checks passed on $SITE_URL" >> "$summary"
 exit $failed

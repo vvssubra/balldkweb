@@ -1,4 +1,4 @@
-import {navigation,contact,channels,offers} from './config.mjs';
+import {navigation,contact,channels,offers,businessEmail} from './config.mjs';
 import {icon, monogram, dial} from './graphics.mjs';
 export const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const brand=`<a class="brand" href="/" aria-label="Balla DK home">${monogram}<span>Balla<span>DK</span></span></a>`;
@@ -20,7 +20,7 @@ export function header(path){
 export const footer=`<footer><div class="wrap"><div class="footer-grid"><div>${brand}<p>Financial mentor, entrepreneur and leadership coach in Malaysia.</p>${socials('Connect')}</div>
  <div><b>Work with me</b>${navigation.slice(1,3).map(([u,t])=>`<a href="${u}">${t}</a>`).join('')}<a href="/#balla">Meet Balla</a><a href="/#speaking">Invite me to speak</a><a href="/#questions">Common questions</a></div>
  <div><b>Learn</b>${offers.filter(o=>o.available).map(o=>`<a href="${o.url}">${o.name}</a>`).join('')}<a href="/resources/">Free calculators</a><a href="/#rise">The R.I.S.E.™ framework</a><a href="/blog/">Blog</a></div>
- <div>${talk(undefined,'WhatsApp me','secondary')}</div></div>
+ <div>${talk(undefined,'WhatsApp me','secondary')}<a href="mailto:${businessEmail}">${businessEmail}</a></div></div>
  <div class="fine"><span>© ${new Date().getFullYear()} Balla DK</span><p>For education only. Personal recommendations require an individual review. Income and career outcomes vary.</p><a href="/scorecard/#privacy">Contact privacy</a></div></div></footer>`;
 export const band=(track='')=>`<section class="band" id="scorecard"><div class="wrap"><div class="gauge">${dial}</div>
  <div><h2>${track?'Your '+(track==='career'?'career':'financial')+' R.I.S.E.™ Scorecard':'The R.I.S.E.™ Scorecard'}</h2><p>Find out what to sort out first. Get three steps you can take this week.</p></div>

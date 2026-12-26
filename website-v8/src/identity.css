@@ -558,3 +558,6 @@ a:is(:hover,:focus-visible) .fin-icon{transform:translateY(-2px)}
 .rise-share .wa-note{font-size:.94rem;line-height:1.58;margin:0}
 .rise-request.by-email>p{margin:.1rem 0 1rem;font-size:1rem}
 .results .no-score{padding-bottom:1.05rem;border-bottom:1px solid var(--line)}
+
+.results .result-contact .report-invite{font-size:1rem;margin-block:1rem 1.5rem;padding:.8rem 1rem;background:#fbf7ed;border-inline-start:3px solid #b38846}
+.results .result-contact .no-score{padding-block:1rem}

@@ -1,6 +1,6 @@
 import {mkdirSync,cpSync,writeFileSync,readFileSync,existsSync,renameSync,mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
-import {origin,channels} from './config.mjs';
+import {origin,channels,businessEmail} from './config.mjs';
 import {header, footer, esc} from './shared.mjs';
 import {monogram} from './graphics.mjs';
 import {pages} from './pages.mjs';
@@ -8,7 +8,7 @@ import {pages} from './pages.mjs';
 mkdirSync('qa/artifacts',{recursive:true});
 const root = mkdtempSync('qa/artifacts/build-');
 const save=(path,content)=>writeFileSync(join(root,path),content);
-const person={'@type':'Person','@id':origin+'/#balla',name:'Balla DK',url:origin+'/#balla',sameAs:channels.map(c=>c[1]),image:origin+'/assets/portrait-hero.jpg'};
+const person={'@type':'Person','@id':origin+'/#balla',name:'Balla DK',email:businessEmail,url:origin+'/#balla',sameAs:channels.map(c=>c[1]),image:origin+'/assets/portrait-hero.jpg'};
 const schema=(obj)=>`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',...obj}).replaceAll('<','\\u003c')}</script>`;
 function layout(path,title,description,body,img,post){
  const url=origin+path;
@@ -43,9 +43,9 @@ save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages.map(([p])=>`<url><loc>${origin}${p}</loc></url>`).join('\n')}
 </urlset>`);
-save('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /inbox/\nDisallow: /studio/\nSitemap: ${origin}/sitemap.xml\n`);
+save('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /inbox/\nDisallow: /login/\nDisallow: /studio/\nSitemap: ${origin}/sitemap.xml\n`);
 save('mark.svg',monogram.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor','#0b1933'));
-for (const file of ['assets','studio.css','workbench.css','workbench.js','discussion.js','discussion.css','eventdesk.js','eventdesk.css','publisher.js','publisher.css','insights.js','insights.css','measure.js','measure.css','studio.js','gallery.js','gallery.css','app.js','styles.css','bookmarks.js','score-engine.js','assessment.js','identity.css','calculators.js','calculators.css']) cpSync('src/'+file,join(root,file),{recursive:true});
+for (const file of ['assets','studio.css','team.css','team.js','workbench.css','workbench.js','discussion.js','discussion.css','eventdesk.js','eventdesk.css','publisher.js','publisher.css','insights.js','insights.css','measure.js','measure.css','studio.js','gallery.js','gallery.css','app.js','styles.css','bookmarks.js','score-engine.js','assessment.js','identity.css','calculators.js','calculators.css']) cpSync('src/'+file,join(root,file),{recursive:true});
 const paths = new Set(pages.map(([p])=>p));
 for (const [url] of pages){
  const html=readFileSync(join(root,url,'index.html'),'utf8');

@@ -159,7 +159,8 @@ test('Direct WhatsApp sharing uses the consented preview for both tracks, online
   assert.match(box.innerHTML,/Share my result on WhatsApp/);
   assert.equal(box.innerHTML.includes('data-wa-request'),protocol==='https:');
   assert.doesNotMatch(box.innerHTML,/type="checkbox"[^>]*checked/);
-  if(protocol==='https:')assert.ok(box.innerHTML.indexOf('data-share-result')<box.innerHTML.indexOf('data-wa-request'));
+  if(protocol==='https:')assert.ok(box.innerHTML.indexOf('data-wa-request')<box.innerHTML.indexOf('data-share-result'));
+  assert.doesNotMatch(box.innerHTML,/<details\b[^>]*\bopen\b/i);
   const submit=()=>form.submit({preventDefault(){}});
   submit();
   assert.equal(links.length,0);
