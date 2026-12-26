@@ -45,7 +45,8 @@ function privateResponse(response,status) {
   assert.equal(response.status,status);
   assert.match(response.headers.get('cache-control'),/no-store/);
   assert.match(response.headers.get('x-robots-tag'),/noindex/);
-  assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+  // no-referrer makes browsers send Origin: null on the inbox's native forms, which the origin check rejects.
+  assert.equal(response.headers.get('referrer-policy'),'same-origin');
   assert.equal(response.headers.get('access-control-allow-origin'),null);
   assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 }

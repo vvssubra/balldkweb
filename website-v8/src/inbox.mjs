@@ -8,7 +8,8 @@ export async function inbox(request, env) {
       'Content-Type': status === 200 ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8',
       'Cache-Control': 'private, no-store, max-age=0',
       'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
-      'Referrer-Policy': 'no-referrer',
+      // Native forms need a real Origin header. External links still receive no referrer.
+      'Referrer-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
       'Cross-Origin-Resource-Policy': 'same-origin',
