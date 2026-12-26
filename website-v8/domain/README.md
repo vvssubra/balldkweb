@@ -43,3 +43,11 @@ The tests use local identities, an ephemeral signing key and the compiled websit
 Rebuild for the final HTTPS origin and use a separate production Worker, database, Access application and secrets. Keep the application’s protected paths under one Access audience covering `/studio`, `/studio/*`, `/api/studio/*`, `/inbox` and `/inbox/*`. Ensure the application cookie applies across paths on the same host for draft previews and private images. Confirm the cookie reaches the Worker during staging tests. The wrapper validates signed application tokens for these preview requests and denies unsigned draft access. Keep public pages and published images readable by signed-out visitors. Verify all permissions again before sending traffic.
 
 Track changes in the private database separately. Git transfers the original website content and schema. The private Sites data, scheduling service, uploaded media, WhatsApp connection and email credentials do not move automatically. Review backups, provider settings and access policies for each environment.
+
+## Automatic releases
+
+`.github/workflows/website.yml` tests every pull request that changes this directory. A merge into `main` then updates staging and waits for approval before going live. It uses `wrangler.staging.jsonc` and `wrangler.production.jsonc`; the IDs in them are not credentials.
+
+Set up two GitHub environments, `balladk-staging` and `balladk-live`, each limited to the `main` branch and each with a `CLOUDFLARE_API_TOKEN` environment secret (Workers Scripts edit and D1 edit). `balladk-live` must have a required reviewer. Live refuses to deploy without one, and refuses an older version once `main` has a newer one.
+
+A release applies any new files in `drizzle/` to that environment's database before deploying, so review those carefully. Rolling back the Worker does not undo a database change. To roll back, run `npx wrangler rollback VERSION_ID -c wrangler.production.jsonc` from this folder, using the previous version shown in the run summary. Access lists such as `INBOX_STAFF` and `CMS_PUBLISHERS` stay in Cloudflare and are not changed by a release.
